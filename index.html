@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 <div class="app" id="app">
@@ -119,6 +119,8 @@
         <li><b>Signal:</b> Die wandernden Ladungen erzeugen einen Stromimpuls. Seine Ladung Q ist proportional zur abgegebenen Energie.</li>
       </ol>
       <div class="legende">
+        <span><i class="ion-d"></i>Donator-Ion (+, ortsfest)</span>
+        <span><i class="ion-a"></i>Akzeptor-Ion (−, ortsfest)</span>
         <span><i class="loch"></i>Loch (+)</span>
         <span><i class="elek"></i>Elektron (−)</span>
         <span><i class="loch neu"></i><i class="elek neu"></i>vom Teilchen erzeugt</span>
@@ -169,9 +171,10 @@
     <section id="t2" class="tab">
       <h3>Sperrrichtung: die Zone wird breiter</h3>
       <p>Legt man den <b>Minuspol an die p-Schicht</b> und den <b>Pluspol an die n-Schicht</b>, werden Löcher und Elektronen von der Grenzfläche weggezogen. Die Raumladungszone wächst, und es fließt nur ein winziger Sperrstrom (Nanoampere).</p>
-      <div class="formel">$$W=\sqrt{\frac{2\,\varepsilon_r\varepsilon_0\,(U_D+U)}{e}\left(\frac{1}{N_A}+\frac{1}{N_D}\right)}\quad\Rightarrow\quad W\sim\sqrt{U}$$</div>
-      <p>In der Simulation ist \(\varepsilon_r = 11{,}7\) (Silizium), \(N_A = N_D = 3\cdot10^{12}\,\text{cm}^{-3}\) und der Detektor 300 µm dick. Ab der <b>Verarmungsspannung \(U_V \approx 104\,\text{V}\)</b> ist der ganze Detektor frei von beweglichen Ladungsträgern („voll verarmt“). Das gesamte Volumen ist dann empfindlich.</p>
-      <p>Das Feld ist in der Zone dreieckförmig, am Übergang am stärksten und an den Rändern null (Gauß’sches Gesetz für die gleichmäßig verteilte Ionenladung).</p>
+      <div class="formel">$$W=\sqrt{\frac{2\,\varepsilon_r\varepsilon_0\,(U_D+U)}{e}\left(\frac{1}{N_A}+\frac{1}{N_D}\right)}\;\overset{N_A\gg N_D}{\approx}\;\sqrt{\frac{2\,\varepsilon_r\varepsilon_0\,(U_D+U)}{e\,N_D}}\quad\Rightarrow\quad W\sim\sqrt{U}$$</div>
+      <p>Ein echter Detektor ist ein <b>p⁺n-Übergang</b>: eine sehr dünne (unter 1 µm), stark dotierte p⁺-Schicht als Eintrittsfenster auf schwach dotiertem n-Silizium. Weil auf beiden Seiten gleich viel Ionenladung freigelegt werden muss (\(N_A\,x_p = N_D\,x_n\)), wächst die Zone fast nur in die schwach dotierte n-Schicht. Die Gegenladung sitzt als hauchdünne Schicht negativer Akzeptor-Ionen am Rand der p⁺-Schicht.</p>
+      <p>In der Simulation ist \(\varepsilon_r = 11{,}7\) (Silizium), \(N_D = 1{,}5\cdot10^{12}\,\text{cm}^{-3}\) und der Detektor 300 µm dick. Schon ohne äußere Spannung ist die Zone etwa 23 µm breit. Ab der <b>Verarmungsspannung \(U_V \approx 104\,\text{V}\)</b> ist der ganze Detektor frei von beweglichen Ladungsträgern („voll verarmt“). Das gesamte Volumen ist dann empfindlich.</p>
+      <p>Das Feld nimmt in der Zone linear ab: Am Übergang ist es am stärksten, am unteren Rand der Zone null (Gauß’sches Gesetz für die gleichmäßig verteilte Ladung der Donator-Ionen).</p>
     </section>
     <section id="t3" class="tab">
       <h3>Warum nicht in Durchlassrichtung?</h3>
@@ -192,7 +195,7 @@
       <div class="formel">$$-\frac{\mathrm{d}E}{\mathrm{d}x}\sim\frac{z^2}{v^2}$$</div>
       <p>Sie ionisieren daher extrem dicht und haben in Silizium nur eine <b>Reichweite von etwa 28 µm</b> (5,5 MeV). Kurz vor dem Stillstand ist der Energieverlust am größten (<b>Bragg-Peak</b>).</p>
       <p>Beispiel: \(5{,}486\,\text{MeV} / 3{,}6\,\text{eV} \approx 1{,}5\cdot10^{6}\) Paare, also \(Q \approx 0{,}24\,\text{pC}\). Bleibt das Teilchen in der Raumladungszone stecken, wird die gesamte Energie gemessen, und im Spektrum entsteht eine scharfe <b>Linie bei 5,5 MeV</b>. So kann man mit Halbleiterdetektoren α-Strahler anhand ihrer Energie unterscheiden.</p>
-      <p><b>Versuch:</b> Bei kleiner Sperrspannung endet die Spur in der neutralen p-Schicht. Die Paare rekombinieren, und der Impuls ist viel kleiner oder fehlt. Erhöhe die Spannung, bis die Zone die Oberfläche erreicht.</p>
+      <p><b>Versuch:</b> Weil die Zone direkt unter dem dünnen Eintrittsfenster beginnt, wird das α-Teilchen schon bei kleiner Sperrspannung fast vollständig gemessen. Nur bei 0 V ist die Zone (23 µm) etwas dünner als die Reichweite, und am Ende der Spur geht Ladung verloren.</p>
     </section>
     <section id="t6" class="tab">
       <h3>β⁻-Teilchen</h3>
@@ -211,7 +214,7 @@
     <section id="t8" class="tab">
       <h3>Vereinfachungen der Simulation</h3>
       <ul>
-        <li>Symmetrische Dotierung (p- und n-Schicht gleich stark). Reale Detektoren haben meist eine sehr dünne, hoch dotierte p⁺-Schicht auf einem schwach dotierten n-Substrat. Die Zone wächst dann fast nur in die n-Seite.</li>
+        <li>Die p⁺-Schicht ist stark vergrößert gezeichnet (real unter 1 µm). Der Energieverlust darin (Totschicht) wird vernachlässigt.</li>
         <li>Ein gezeichneter Punkt steht für viele Ladungsträger: bei α etwa 9500 Paare, bei β⁻ etwa 500 Paare.</li>
         <li>Die Lebensdauer der Ladungsträger in der neutralen Schicht ist stark verkürzt (25 ns). Die Bewegung wird in Zeitlupe gezeigt, real dauert die Sammlung nur wenige Nanosekunden.</li>
         <li>Energieverluste vor dem Detektor (Luft, Eintrittsfenster), Rückstreuung und γ-Strahlung werden nicht berücksichtigt.</li>
@@ -230,7 +233,7 @@
     <ol class="versuche">
       <li>\(U = 0\,\text{V}\): Wie breit ist die Raumladungszone? Warum ist sie nicht null?</li>
       <li>Erhöhe die Sperrspannung schrittweise. Wie hängt \(W\) von \(U\) ab? (Vervierfachung von \(U\) ⇒ Verdopplung von \(W\))</li>
-      <li>Schieße α-Teilchen bei 5 V, 40 V und 120 V. Vergleiche die Pulshöhen und erkläre den Unterschied.</li>
+      <li>Schieße β⁻-Teilchen bei 10 V, 40 V und 120 V. Vergleiche die Pulshöhen und erkläre den Unterschied. Warum bleibt die α-Linie fast gleich?</li>
       <li>Lass das Präparat im gemischten Modus strahlen: Wo liegen α- und β⁻-Ereignisse im Spektrum?</li>
       <li>Wie kann man mit der Schwelle nur α-Teilchen zählen?</li>
       <li>Schalte auf Durchlassrichtung: Was passiert mit Strom, Rauschen und Spektrum?</li>
@@ -238,7 +241,7 @@
   </div>
 </dialog>
 
-<script src="js/simulation.js?v=4"></script>
+<script src="js/simulation.js?v=5"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
   onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>

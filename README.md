@@ -7,7 +7,7 @@ Interaktive Simulation eines Silizium-Halbleiterdetektors für den Physik-Leistu
 
 ## Inhalte
 
-- **pn-Übergang:** p- und n-Schicht mit ortsfesten Ionen und freien Ladungsträgern, Raumladungszone und elektrisches Feld
+- **p⁺n-Übergang:** dünne p⁺-Schicht auf n-Silizium, ortsfeste Ionen und freie Ladungsträger, Raumladungszone wächst in die n-Schicht, elektrisches Feld
 - **Sperrrichtung / Durchlassrichtung:** Schieberegler für die Spannung, die Breite der Raumladungszone wächst mit √U (voll verarmt ab ca. 104 V), Diodenstrom nach der Shockley-Gleichung
 - **α-Teilchen** (Am-241, 5,49 MeV): Reichweite ca. 28 µm, Bragg-Peak, ca. 1,5·10⁶ Elektron-Loch-Paare
 - **β⁻-Teilchen:** dünne, gestreute Spur durch den ganzen Detektor, ca. 80–110 Paare pro µm (Landau-Verteilung)
@@ -29,6 +29,6 @@ Der Aufbau orientiert sich an den Simulationen von physik.gym-wst.de: links eine
 
 ## Modell und Vereinfachungen
 
-Silizium (ε_r = 11,7), Detektordicke 300 µm, symmetrische Dotierung N_A = N_D = 3·10¹² cm⁻³, Diffusionsspannung 0,6 V, 3,6 eV pro Elektron-Loch-Paar. Driftgeschwindigkeit aus Beweglichkeit mit Sättigung, Signal über Influenz (Satz von Ramo).
+Silizium (ε_r = 11,7), Detektordicke 300 µm, p⁺n-Übergang mit N_D = 1,5·10¹² cm⁻³ (N_A ≫ N_D), Diffusionsspannung 0,6 V, 3,6 eV pro Elektron-Loch-Paar. Driftgeschwindigkeit aus Beweglichkeit mit Sättigung, Signal über Influenz (Satz von Ramo).
 
-Vereinfacht: symmetrische statt p⁺n-Dotierung, ein Punkt steht für viele Ladungsträger, verkürzte Lebensdauer in der neutralen Schicht, Zeitlupe, keine Energieverluste vor dem Detektor, keine γ-Strahlung.
+Vereinfacht: p⁺-Schicht vergrößert gezeichnet und ohne Energieverlust, ein Punkt steht für viele Ladungsträger, verkürzte Lebensdauer in der neutralen Schicht, Zeitlupe, keine Energieverluste vor dem Detektor, keine γ-Strahlung.

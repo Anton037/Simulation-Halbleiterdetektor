@@ -1,5 +1,6 @@
 /* Halbleiterdetektor – Simulation
- * Modell: symmetrischer Silizium-pn-Übergang, 300 µm dick, p-Schicht oben, n-Schicht unten.
+ * Modell: p⁺n-Detektor wie in der Praxis: sehr dünne, hoch dotierte p⁺-Schicht (Eintrittsfenster) oben
+ * auf 300 µm schwach dotiertem n-Silizium. Die Raumladungszone wächst vom Übergang (y = 0) nach unten in die n-Schicht.
  * Längen in µm, Zeiten in ns, Spannungen in V, Energien in keV.
  */
 (() => {
@@ -9,7 +10,7 @@
   const K = {
     e: 1.602e-19,          // Elementarladung in C
     eps: 11.7 * 8.854e-12, // Permittivität von Silizium in F/m
-    N: 3e18,               // Dotierung N_A = N_D in m^-3 (3·10^12 cm^-3)
+    N: 1.5e18,             // Donatordichte N_D der n-Schicht in m^-3 (1,5·10^12 cm^-3); N_A der p⁺-Schicht ≫ N_D
     D: 300,                // Detektordicke in µm
     Ubi: 0.6,              // Diffusionsspannung in V
     Epaar: 3.6,            // Energie pro Elektron-Loch-Paar in eV
@@ -23,7 +24,7 @@
     breite: 280            // dargestellte Breite in µm
   };
   // Spannung (inkl. U_D), ab der der Detektor voll verarmt ist
-  const Ufd = K.e * K.N * Math.pow(K.D * 1e-6, 2) / (4 * K.eps);
+  const Ufd = K.e * K.N * Math.pow(K.D * 1e-6, 2) / (2 * K.eps);
 
   // ---------------- Zustand ----------------
   const S = {
@@ -65,27 +66,27 @@
   // ---------------- Modell des pn-Übergangs ----------------
   function modell() {
     const Utot = S.polung === 'sperr' ? K.Ubi + S.U : Math.max(K.Ubi - S.U, 0.01);
-    const Wcalc = Math.sqrt(4 * K.eps * Utot / (K.e * K.N)) * 1e6; // µm
+    const Wcalc = Math.sqrt(2 * K.eps * Utot / (K.e * K.N)) * 1e6; // µm, p⁺n: W = √(2ε(U_D+U)/(e N_D))
     const voll = Wcalc >= K.D;
     const W = voll ? K.D : Wcalc;
-    const oben = K.D / 2 - W / 2, unten = K.D / 2 + W / 2;
-    const Emax = voll ? 2 * Ufd / K.D + (Utot - Ufd) / K.D : 2 * Utot / W; // V/µm
+    const oben = 0, unten = W; // Zone beginnt direkt am Übergang unter der p⁺-Schicht
+    const Emax = voll ? 2 * Ufd / K.D + (Utot - Ufd) / K.D : 2 * Utot / W; // V/µm, am Übergang (y = 0)
     const I = S.polung === 'sperr'
       ? -1e-9 * (0.2 + W / K.D)                  // Sperrstrom (Erzeugung im Volumen)
       : K.Is * (Math.exp(S.U / K.UT) - 1);       // Shockley-Gleichung
     const sigma = Math.sqrt(2.5 * 2.5 + Math.pow(5e4 * Math.sqrt(Math.abs(I)), 2)); // Rauschen in keV
     return { Utot, W, voll, oben, unten, Emax, I, sigma };
   }
-  function feld(y) { // Betrag der Feldstärke in V/µm, Richtung: von n (unten) nach p (oben)
-    const c = K.D / 2, d = Math.abs(y - c);
-    if (!M.voll) { const h = M.W / 2; return d < h ? M.Emax * (1 - d / h) : 0; }
-    return 2 * Ufd / K.D * (1 - d / c) + (M.Utot - Ufd) / K.D;
+  function feld(y) { // Betrag der Feldstärke in V/µm, Richtung: von n (unten) nach p⁺ (oben)
+    // linear abfallend (konstante Raumladung der Donator-Ionen), Maximum am Übergang
+    if (!M.voll) return y >= 0 && y < M.W ? M.Emax * (1 - y / M.W) : 0;
+    return 2 * Ufd / K.D * (1 - y / K.D) + (M.Utot - Ufd) / K.D;
   }
   function geschw(E, mu, vsat) { // µm/ns
     const v = mu * E * 1e6;
     return v / (1 + v / vsat) / 1000;
   }
-  const inZone = y => M.voll || (y >= M.oben && y <= M.unten);
+  const inZone = y => M.voll || y <= M.unten;
 
   // ---------------- Zeichenfläche ----------------
   const cv = document.getElementById('detektor');
@@ -109,7 +110,7 @@
   // Gitter aus Dotieratomen: jedes hat ein ortsfestes Ion und (außerhalb der Zone) einen freien Ladungsträger
   const gitter = [];
   for (let y = 7; y < K.D; y += 14) for (let x = 8; x < K.breite; x += 14) {
-    gitter.push({ x, y, p: y < K.D / 2, a: 1, ph1: Math.random() * 6.3, ph2: Math.random() * 6.3,
+    gitter.push({ x, y, p: false, a: 1, ph1: Math.random() * 6.3, ph2: Math.random() * 6.3,
       f1: 0.6 + Math.random(), f2: 0.6 + Math.random() });
   }
 
@@ -184,7 +185,7 @@
           weg = Math.min(v * dt, grenze - c.y); c.y += weg;
           if (c.y >= grenze - 1e-9) c.st = 'gesammelt';
         } else {
-          const v = geschw(E, K.mu_h, K.vsat_h), grenze = M.voll ? 0 : M.oben;
+          const v = geschw(E, K.mu_h, K.vsat_h), grenze = 0; // Löcher erreichen die p⁺-Schicht
           weg = Math.min(v * dt, c.y - grenze); c.y -= weg;
           if (c.y <= grenze + 1e-9) c.st = 'gesammelt';
         }
@@ -193,8 +194,8 @@
         const dq = c.w * Math.max(weg, 0) / M.W;
         ev.Q += dq; ev.qbin[bin] += dq;
       } else {
-        const imP = c.y < M.oben;
-        const majoritaet = (imP && c.k === 'h') || (!imP && c.k === 'e');
+        // neutrale n-Schicht: Elektronen sind Majoritätsträger, Löcher Minoritätsträger
+        const majoritaet = c.k === 'e';
         if (majoritaet) { c.st = 'aufgenommen'; continue; }
         // Minoritätsträger: Diffusion (Zufallsbewegung) und Rekombination
         const s = Math.sqrt(2 * (c.k === 'e' ? K.Dn : K.Dp) * dt);
@@ -240,8 +241,8 @@
     // Durchlassrichtung: Ladungsträger strömen über den Übergang und rekombinieren
     if (S.polung === 'durch' && M.I > 1e-7) {
       const r = Math.min(60, 8 * Math.log10(M.I / 1e-7) + 4);
-      if (Math.random() < r * dt) strom.push({ k: 'h', x: Math.random() * K.breite, y: 3, ende: K.D / 2 + Math.random() * 60 - 10 });
-      if (Math.random() < r * dt) strom.push({ k: 'e', x: Math.random() * K.breite, y: K.D - 3, ende: K.D / 2 - Math.random() * 60 + 10 });
+      if (Math.random() < r * dt) strom.push({ k: 'h', x: Math.random() * K.breite, y: 0, ende: 10 + Math.random() * 50 });
+      if (Math.random() < r * dt) strom.push({ k: 'e', x: Math.random() * K.breite, y: K.D, ende: 10 + Math.random() * 50 });
     }
     const vS = 30 + 25 * Math.log10(Math.max(1, M.I / 1e-7));
     for (let i = strom.length - 1; i >= 0; i--) {
@@ -294,22 +295,35 @@
     const zo = M.voll ? 0 : M.oben, zu = M.voll ? K.D : M.unten;
 
     // Schichten
-    g.fillStyle = '#fbe1e1'; g.fillRect(xl, yt, xr - xl, py(K.D / 2) - yt);
-    g.fillStyle = '#dfe8fa'; g.fillRect(xl, py(K.D / 2), xr - xl, yb - py(K.D / 2));
+    g.fillStyle = '#dfe8fa'; g.fillRect(xl, yt, xr - xl, yb - yt);
     g.fillStyle = 'rgba(255, 244, 196, 0.85)'; g.fillRect(xl, py(zo), xr - xl, py(zu) - py(zo));
     g.strokeStyle = '#b59b2a'; g.setLineDash([5, 4]); g.lineWidth = 1;
-    if (!M.voll) {
-      g.beginPath(); g.moveTo(xl, py(zo)); g.lineTo(xr, py(zo)); g.moveTo(xl, py(zu)); g.lineTo(xr, py(zu)); g.stroke();
-    }
+    if (!M.voll) { g.beginPath(); g.moveTo(xl, py(zu)); g.lineTo(xr, py(zu)); g.stroke(); }
     g.setLineDash([]);
-    g.strokeStyle = '#999'; g.beginPath(); g.moveTo(xl, py(K.D / 2)); g.lineTo(xr, py(K.D / 2)); g.stroke();
+    // p⁺-Schicht (real < 1 µm, hier vergrößert): Löcher und an der Grenze die negativen Akzeptor-Ionen,
+    // deren Ladung die positiven Donator-Ionen der Raumladungszone ausgleicht
+    const pp = 12;
+    g.fillStyle = '#f3c9c9'; g.fillRect(xl, yt - pp, xr - xl, pp);
+    if (S.traeger) {
+      g.strokeStyle = '#d77'; g.lineWidth = 1.3;
+      for (let x = 6; x < K.breite; x += 9) { g.beginPath(); g.arc(px(x) + 2 * Math.sin(tReal * 2 + x), yt - pp + 4, 2.2, 0, 6.3); g.stroke(); }
+    }
+    if (S.ionen) {
+      const nIon = Math.max(4, Math.round(Math.sqrt(M.Utot) * 4)); // gleiche Gesamtladung wie die Donator-Ionen der Zone
+      g.fillStyle = '#c05a5a';
+      for (let i = 0; i < nIon; i++) {
+        const X = xl + (xr - xl) * (i + 0.5) / nIon;
+        g.fillRect(X - 3, yt - 5, 6, 4); g.fillStyle = '#fff'; g.fillRect(X - 2, yt - 3.5, 4, 1); g.fillStyle = '#c05a5a';
+      }
+    }
+    g.strokeStyle = '#999'; g.lineWidth = 1; g.beginPath(); g.moveTo(xl, yt); g.lineTo(xr, yt); g.stroke();
 
     // Ionen und Ladungsträger
     const t = tReal;
     for (const s of gitter) {
       const X = px(s.x), Y = py(s.y), z = inZone(s.y);
       if (S.ionen) {
-        g.globalAlpha = z ? 0.95 : 0.28;
+        g.globalAlpha = z ? 0.95 : 0.35;
         g.fillStyle = s.p ? '#c98585' : '#7f9fd3';
         g.fillRect(X - 4, Y - 4, 8, 8);
         g.fillStyle = '#fff'; g.fillRect(X - 3, Y - 0.75, 6, 1.5);
@@ -317,7 +331,7 @@
       }
       if (S.traeger && s.a > 0.02) {
         g.globalAlpha = s.a;
-        const ox = 5 * Math.sin(t * s.f1 + s.ph1), oy = 5 * Math.cos(t * s.f2 + s.ph2);
+        const ox = 3 * Math.sin(t * s.f1 + s.ph1), oy = 3 * Math.cos(t * s.f2 + s.ph2); // thermische Bewegung
         let cy = Y + oy;
         // beim Wachsen der Zone werden die Träger zur Elektrode hin weggezogen
         if (s.a < 0.98) cy += (s.p ? -1 : 1) * (1 - s.a) * 14;
@@ -369,8 +383,8 @@
     g.globalAlpha = 1;
 
     // Elektroden
-    g.fillStyle = '#b8962e'; g.fillRect(xl, yt - 6, xr - xl, 6); g.fillRect(xl, yb, xr - xl, 6);
-    g.strokeStyle = '#333'; g.lineWidth = 1; g.strokeRect(xl, yt, xr - xl, yb - yt);
+    g.fillStyle = '#b8962e'; g.fillRect(xl, yt - pp - 6, xr - xl, 6); g.fillRect(xl, yb, xr - xl, 6);
+    g.strokeStyle = '#333'; g.lineWidth = 1; g.strokeRect(xl, yt - pp, xr - xl, yb - yt + pp);
 
     // Präparat und fliegende Teilchen
     const qx = px(QX), qy = py(QY);
@@ -398,23 +412,24 @@
       g.fillStyle = '#777'; g.fillText(d + ' µm', xl - 9, py(d) + 4);
     }
     g.textAlign = 'left'; g.font = 'bold 14px Lato, Arial, sans-serif';
-    const pMitte = M.voll ? null : (0 + zo) / 2, nMitte = M.voll ? null : (zu + K.D) / 2;
     g.fillStyle = '#b03a3a';
-    g.fillText('p-Schicht', 8, py(pMitte !== null && zo > 18 ? pMitte : 12) + 5);
-    g.fillStyle = '#2f5aa8';
-    g.fillText('n-Schicht', 8, py(nMitte !== null && K.D - zu > 18 ? nMitte : K.D - 12) + 5);
+    g.fillText('p⁺-Schicht', 8, yt - 8);
+    g.font = '11px Lato, Arial, sans-serif'; g.fillText('(vergrößert)', 8, yt + 5);
+    g.font = 'bold 14px Lato, Arial, sans-serif'; g.fillStyle = '#2f5aa8';
+    if (!M.voll && K.D - zu > 22) g.fillText('n-Schicht', 8, py((zu + K.D) / 2) + 5);
+    else g.fillText('n-Schicht', 8, yb - 4);
     // Klammer für Raumladungszone
     g.strokeStyle = '#a08300'; g.lineWidth = 2;
     const bx = 88;
     g.beginPath(); g.moveTo(bx + 6, py(zo)); g.lineTo(bx, py(zo)); g.lineTo(bx, py(zu)); g.lineTo(bx + 6, py(zu)); g.stroke();
     g.fillStyle = '#7d6600'; g.font = '12px Lato, Arial, sans-serif';
-    const zy = py(K.D / 2);
+    const zy = Math.max(py(zu / 2), yt + 46);
     g.fillText('Raum-', 8, zy - 14); g.fillText('ladungs-', 8, zy); g.fillText('zone', 8, zy + 14);
     g.font = 'bold 12px Lato, Arial, sans-serif';
     g.fillText('W = ' + zahl(M.W, M.W < 10 ? 1 : 0) + ' µm', 8, zy + 32);
 
     // Stromkreis rechts
-    const wx = 640, yA = yt - 3, yB = yb + 3;
+    const wx = 640, yA = yt - pp - 3, yB = yb + 3;
     g.strokeStyle = '#333'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(xr, yA); g.lineTo(wx, yA); g.lineTo(wx, yA + 120 - 10); g.stroke();
     g.beginPath(); g.moveTo(wx, yA + 120 + 10); g.lineTo(wx, yA + 280); g.stroke();
@@ -450,7 +465,7 @@
     // Polaritaet an den Elektroden
     g.font = 'bold 13px Lato, Arial, sans-serif';
     g.fillStyle = '#555';
-    g.fillText('Elektrode (' + (sperr ? '−' : '+') + ')', xr - 110, yt - 12);
+    g.fillText('Elektrode (' + (sperr ? '−' : '+') + ')', xr - 110, yt - pp - 12);
     g.fillText('Elektrode (' + (sperr ? '+' : '−') + ')', xr - 110, yb + 22);
   }
 
@@ -553,9 +568,9 @@
       h.className = 'hinweis';
       h.textContent = M.voll
         ? 'Der Detektor ist voll verarmt: Das ganze Volumen ist empfindlich.'
-        : (M.oben > K.alphaR
-          ? 'Die Zone reicht nicht bis zur Oberfläche. α-Teilchen stoppen in der neutralen p-Schicht.'
-          : 'Sperrrichtung: Die Raumladungszone wächst mit √U.');
+        : (M.W < K.alphaR
+          ? 'Die Zone ist dünner als die Reichweite der α-Teilchen (28 µm). Ein Teil ihrer Ladung geht verloren.'
+          : 'Sperrrichtung: Die Raumladungszone wächst mit √U in die n-Schicht hinein.');
     }
   }
   function zeigePuls() {

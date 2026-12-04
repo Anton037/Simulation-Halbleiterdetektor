@@ -102,7 +102,7 @@
       <h3>Warum nicht in Durchlassrichtung?</h3>
       <p>In Durchlassrichtung schrumpft die Raumladungszone, und schon ab etwa 0,5 V fließt ein großer Strom (Shockley-Gleichung):</p>
       <div class="formel">$$I = I_S\left(e^{\,U/U_T}-1\right),\qquad U_T=\frac{kT}{e}\approx 25{,}9\,\text{mV}$$</div>
-      <p>Das Signal eines Teilchens beträgt nur einige Femtocoulomb und geht in diesem Strom und seinem Rauschen völlig unter. Außerdem fehlt das Feld, das die erzeugten Ladungen trennt. <b>Ein Halbleiterdetektor wird deshalb immer in Sperrrichtung betrieben.</b> Probiere es aus: Schalte auf Durchlassrichtung und beobachte Spektrum und Oszilloskop.</p>
+      <p>Das Signal eines Teilchens beträgt nur einige Femtocoulomb und geht in diesem Strom und seinem Rauschen völlig unter. Außerdem fehlt das Feld, das die erzeugten Ladungen trennt. <b>Ein Halbleiterdetektor wird deshalb immer in Sperrrichtung betrieben.</b> Probiere es aus: Schalte auf Durchlassrichtung und schieße ein Teilchen.</p>
     </section>
     <section id="t4" class="tab">
       <h3>Nachweis: Elektron-Loch-Paare</h3>
@@ -136,15 +136,13 @@
     <section id="t8" class="tab">
       <h3>Vereinfachungen der Simulation</h3>
       <ul>
-        <li>Die p⁺-Schicht ist stark vergrößert gezeichnet (real unter 1 µm). Der Energieverlust darin (Totschicht) wird vernachlässigt.</li>
-        <li>Ein gezeichneter Punkt steht für viele Ladungsträger: bei α etwa 25 000 Paare, bei β⁻ etwa 1500 Paare. Auch die Ionen sind nur als grobes Raster gezeichnet (real etwa 10⁶ Donator-Ionen pro (100 µm)³).</li>
-        <li>Elektron und Loch eines Paares sind leicht nebeneinander gezeichnet, damit man beide sieht. Real entstehen sie am selben Ort.</li>
-        <li>Die Teilchen treffen senkrecht auf (kollimierte Quelle). Die Vielfachstreuung der β⁻-Teilchen ist weggelassen, ihre Spur ist gerade. Real ist sie leicht geknickt.</li>
-        <li>Die seitliche Diffusion der driftenden Ladungsträger (wenige µm) ist weggelassen, sie driften genau senkrecht.</li>
-        <li>In der p⁺-Schicht sind nur die Löcher und die freigelegten Akzeptor-Ionen am Rand zur Raumladungszone gezeichnet.</li>
-        <li>Die Lebensdauer der Ladungsträger in der neutralen Schicht ist stark verkürzt (25 ns). Die Bewegung wird in Zeitlupe gezeigt, real dauert die Sammlung nur wenige Nanosekunden.</li>
-        <li>Energieverluste vor dem Detektor (Luft, Eintrittsfenster), Rückstreuung und γ-Strahlung werden nicht berücksichtigt. Real misst man α-Teilchen im <b>Vakuum</b>: Ein 5,5-MeV-α-Teilchen kommt in Luft nur etwa 4 cm weit und verliert schon auf wenigen Millimetern merklich Energie.</li>
-        <li>Die negativen Akzeptor-Ionen am Rand der p⁺-Schicht tragen zusammen genau so viel Ladung wie alle positiven Donator-Ionen der Zone. Sie sitzen nur viel dichter, deshalb sind es im Bild wenige Symbole.</li>
+        <li>Die p⁺-Schicht ist stark vergrößert gezeichnet (real unter 1 µm). Ihr Energieverlust (Totschicht) wird vernachlässigt.</li>
+        <li>Ionen und freie Ladungsträger sind nur als grobes Raster gezeichnet (real etwa 10⁶ Donator-Ionen pro (100 µm)³). Jedes freie Elektron gehört zu einem ⊕-Ion, jedes freie Loch zu einem ⊖-Ion.</li>
+        <li>Ladungsbilanz: In der p⁺-Schicht fehlen immer genau so viele Löcher, wie in der n-Schicht Elektronen fehlen. Weil die p⁺-Schicht real millionenfach stärker dotiert ist, ist ihr verarmter Rand in Wirklichkeit hauchdünn.</li>
+        <li>Ein gezeichnetes Elektron-Loch-Paar steht für sehr viele Paare: beim α-Teilchen etwa 190 000, beim β⁻-Teilchen etwa 3 000. Elektron und Loch sind leicht nebeneinander gezeichnet, real entstehen sie am selben Ort.</li>
+        <li>Die Teilchen treffen senkrecht auf. Die Vielfachstreuung der β⁻-Teilchen ist weggelassen, ihre Spur ist gerade.</li>
+        <li>Alle Bewegungen sind in starker Zeitlupe gezeigt. Real dauert die Ladungssammlung nur einige Nanosekunden.</li>
+        <li>Energieverluste vor dem Detektor werden nicht berücksichtigt. Real misst man α-Teilchen im <b>Vakuum</b>: Ein 5,5-MeV-α-Teilchen kommt in Luft nur etwa 4 cm weit.</li>
       </ul>
     </section>
   </div>
@@ -158,17 +156,17 @@
   </div>
   <div class="fenster-inhalt">
     <ol class="versuche">
-      <li>\(U = 0\,\text{V}\): Wie breit ist die Raumladungszone? Warum ist sie nicht null?</li>
-      <li>Erhöhe die Sperrspannung schrittweise. Wie hängt \(W\) von \(U\) ab? (Vervierfachung von \(U\) ⇒ Verdopplung von \(W\))</li>
-      <li>Schieße β⁻-Teilchen bei 10 V, 40 V und 120 V. Vergleiche die Pulshöhen und erkläre den Unterschied. Warum bleibt die α-Linie fast gleich?</li>
-      <li>Lass das Präparat im gemischten Modus strahlen: Wo liegen α- und β⁻-Ereignisse im Spektrum?</li>
-      <li>Wie kann man mit der Schwelle nur α-Teilchen zählen?</li>
-      <li>Schalte auf Durchlassrichtung: Was passiert mit Strom, Rauschen und Spektrum?</li>
+      <li>\(U = 0\,\text{V}\): Wie breit ist die Sperrschicht? Warum ist sie nicht null?</li>
+      <li>Erhöhe die Sperrspannung schrittweise. Wohin fließen die freien Elektronen und Löcher? Wie hängt \(W\) von \(U\) ab? (Vervierfachung von \(U\) ⇒ Verdopplung von \(W\))</li>
+      <li>Schieße β⁻-Teilchen bei 10 V, 40 V und 120 V. Vergleiche die Impulshöhen und erkläre den Unterschied.</li>
+      <li>Schieße α-Teilchen bei 0 V und bei 50 V. Warum ändert sich die Impulshöhe kaum?</li>
+      <li>Vergleiche die Impulshöhen von α und β⁻. Wie kann man die Strahlungsarten unterscheiden?</li>
+      <li>Schalte auf Durchlassrichtung: Was passiert mit den Ladungsträgern und mit dem Impuls?</li>
     </ol>
   </div>
 </dialog>
 
-<script src="js/simulation.js?v=8"></script>
+<script src="js/simulation.js?v=9"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
   onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>

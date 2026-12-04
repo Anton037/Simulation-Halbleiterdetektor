@@ -13,7 +13,7 @@
     D: 300,              // Dicke in µm
     UD: 0.6,             // Diffusionsspannung in V
     alphaE: 5486, alphaR: 28,   // α (Am-241): Energie in keV, Reichweite in Si in µm
-    betaDEdx: 0.39       // β⁻ (MIP): mittlerer Energieverlust in keV/µm (≈ 108 Paare/µm · 3,6 eV)
+    betaMPV: 0.274       // β⁻ (MIP): wahrscheinlichster Energieverlust in keV/µm (≈ 76 Paare/µm · 3,6 eV)
   };
   const Uvoll = K.e * K.ND * Math.pow(K.D * 1e-6, 2) / (2 * K.eps) - K.UD; // ≈ 104 V
   const S = { polung: 'sperr', U: 50 };
@@ -38,17 +38,32 @@
   const py = y => Y0 + y * SK;
   const XM = X0 + BR / 2;
 
-  // Donator-Ionen (n-Schicht) mit je einem freien Elektron
-  const donor = [];
-  for (let j = 0; j < 10; j++) for (let i = 0; i < 6; i++) {
-    const y0 = 15 + 30 * j;
-    donor.push({ x: X0 + 35 + 70 * i, y0, ey: y0, ea: 1 });
+  // n-Schicht: 6 Spalten × 10 Reihen ortsfeste Donator-Ionen (⊕) und gleich viele freie Elektronen.
+  // Die Elektronen einer Spalte rücken wie eine Kette: Wächst die Sperrschicht um k Reihen, rückt die Kette
+  // um k Reihen nach unten und k Elektronen fließen über den Pluspol in den Stromkreis ab (und umgekehrt).
+  // So entsteht und verschwindet kein Elektron aus dem Nichts.
+  const NR = 10, NS = 6;
+  const reiheY = j => 15 + 30 * j;              // Tiefe der Ionenreihe j in µm
+  const spaltenX = i => X0 + 35 + 70 * i;
+  const eKette = [];                             // eKette[i][k]: Position des k-ten Elektrons in Reihen
+  // p⁺-Schicht: 30 Spalten × 4 Reihen Akzeptor-Ionen (⊖), dazu gleich viele freie Löcher (ebenfalls als Kette)
+  const PR = 4, PS = 30, PDY = 10, PDX = BR / PS;
+  const pReiheY = j => Y0 - PP + 7 + PDY * j;    // Pixelhöhe der p⁺-Reihe j (0 = oben)
+  const lKette = [];                             // lKette[c][k]: Position des k-ten Lochs in Reihen
+  function zonenReihen() { let z = 0; while (z < NR && reiheY(z) < W) z++; return z; }
+  // Ladungsbilanz: In der p⁺-Schicht fehlen genau so viele Löcher (freigelegte ⊖) wie Elektronen in der n-Schicht
+  function lochVerlust(c, z) {
+    const h = NS * z, basis = Math.floor(h / PS), rest = h % PS;
+    return basis + ((c * 7) % PS < rest ? 1 : 0);
   }
-  // Akzeptor-Ionen (p⁺-Schicht, viel dichter) mit je einem Loch; Verarmung beginnt an der Grenze zur n-Schicht
-  const akz = [];
-  for (let j = 2; j >= 0; j--) for (let i = 0; i < 20; i++) {
-    akz.push({ x: X0 + 8 + 21 * i, y: Y0 - PP + 8 + 14 * j, hoff: 0, ha: 1 });
+  function initKetten() {
+    const z = zonenReihen();
+    eKette.length = 0; lKette.length = 0;
+    for (let i = 0; i < NS; i++) eKette.push(Array.from({ length: NR }, (_, k) => z + k));
+    for (let c = 0; c < PS; c++) { const v = lochVerlust(c, z); lKette.push(Array.from({ length: PR }, (_, k) => k - v)); }
   }
+  initKetten();
+  const klemme = x => Math.max(0, Math.min(1, x));
 
   // ---------- Teilchen und Paare ----------
   let flug = null, ev = null;
@@ -66,12 +81,15 @@
       const n = 8, w = K.alphaE / n;
       for (let i = 0; i < n; i++) { // dichter am Ende der Spur (Bragg-Peak)
         const u = (i + 0.5) / n, y = K.alphaR * (1 - Math.pow(1 - u, 1.5));
-        paare.push(paar(f.x + (i % 2 ? 5 : -5), y, w));
+        paare.push(paar(f.x + (i - 3.5) * 3, y, w));
       }
       Edep = K.alphaE;
     } else {
-      for (let y = 20; y < K.D; y += 40) {
-        const w = K.betaDEdx * 40 * (0.75 + 0.6 * -Math.log(Math.random() + 1e-9) * 0.5);
+      // Landau-Schwankung einmal pro Teilchen (Moyal-Näherung): Maximum bei ≈ 82 keV, langer Ausläufer
+      const z = gauss(), lam = Math.min(20, -Math.log(z * z + 1e-12));
+      const proUm = K.betaMPV * (1 + 0.09 * lam);
+      for (let y = 18.75; y < K.D; y += 37.5) {
+        const w = proUm * 37.5 * (0.9 + 0.2 * Math.random());
         paare.push(paar(f.x, y, w)); Edep += w;
       }
     }
@@ -94,6 +112,8 @@
   document.querySelectorAll('input[name=polung]').forEach(el => el.addEventListener('change', () => {
     S.polung = document.querySelector('input[name=polung]:checked').value;
     const sp = S.polung === 'sperr';
+    if (ev && !ev.fertig) ev = null; // laufendes Ereignis abbrechen, sonst würden Paare im falschen Feld weiterdriften
+    strom = [];
     uR.max = sp ? 150 : 0.8; uR.step = sp ? 1 : 0.01; uR.value = sp ? 50 : 0.7;
     $('uSkala').innerHTML = (sp ? [0, 50, 100, 150] : [0, 0.2, 0.4, 0.6, 0.8])
       .map(t => '<span>' + zahl(t, sp ? 0 : 1) + '</span>').join('');
@@ -111,47 +131,30 @@
   }));
 
   // ---------- Aktualisierung ----------
-  let Walt = W, aenderung = 0, strom = [];
+  let Walt = W, aenderung = 0, richtung = 1, strom = [], blitze = [];
   function update(dt) {
     W = breite();
-    if (Math.abs(W - Walt) > 0.5) aenderung = 2.5;
+    if (Math.abs(W - Walt) > 0.5) { aenderung = 2.5; richtung = Math.sign(W - Walt); }
     aenderung = Math.max(0, aenderung - dt);
     Walt = W;
 
-    // freie Elektronen: in der Sperrschicht zum Pluspol (unten) abgezogen, sonst an ihrem Platz
-    let nFrei = 0;
-    for (const d of donor) {
-      const drin = d.y0 < W;
-      if (drin) nFrei++;
-      const ziel = drin ? K.D + 25 : d.y0;
-      const v = 220 * dt;
-      if (d.ey < ziel) {
-        // beim Zurückkehren kommt das Elektron vom Pluspol herein
-        if (!drin && d.ey > K.D + 20) d.ey = K.D + 20;
-        d.ey = Math.min(ziel, d.ey + v);
-      } else if (d.ey > ziel) {
-        if (d.ey >= K.D + 24) d.ey = K.D + 20; // Rückweg beginnt an der Elektrode
-        d.ey = Math.max(ziel, d.ey - v);
-      }
-      d.ea = d.ey > K.D ? Math.max(0, 1 - (d.ey - K.D) / 25) : 1;
-    }
-    // Löcher der p⁺-Schicht: Wegen der sehr hohen Dotierung genügt eine hauchdünne Schicht am Übergang,
-    // um die Ladung der freigelegten Donator-Ionen auszugleichen (N_A · x_p = N_D · x_n). Gezeigt: unterste Reihe.
-    akz.forEach((a, k) => {
-      const weg = k < 20 && W > 0.5;
-      a.hoff += ((weg ? -1 : 0) * 40 - a.hoff) * Math.min(1, dt * 4);
-      a.ha = Math.max(0, 1 + a.hoff / 30);
-    });
+    // freie Ladungsträger als Ketten: Elektronen rücken zum Pluspol bzw. zurück, Löcher zum Minuspol bzw. zurück
+    const z = zonenReihen(), sch = 5 * dt;
+    const nach = (a, b) => a < b ? Math.min(b, a + sch) : Math.max(b, a - sch);
+    for (const kette of eKette) kette.forEach((v, k) => { kette[k] = nach(v, z + k); });
+    lKette.forEach((kette, c) => { const fehl = lochVerlust(c, z); kette.forEach((v, k) => { kette[k] = nach(v, k - fehl); }); });
 
-    // Durchlassrichtung: Elektronen strömen nach oben, Löcher nach unten, sie rekombinieren am Übergang
+    // Durchlassrichtung: Elektronen kommen vom Minuspol (unten), Löcher vom Pluspol (oben).
+    // Sie treffen sich kurz hinter dem Übergang und rekombinieren paarweise.
     if (S.polung === 'durch' && S.U > 0.45 && Math.random() < dt * 25 * (S.U - 0.4)) {
-      strom.push({ k: 'e', x: X0 + 20 + Math.random() * (BR - 40), y: K.D, ende: 15 + Math.random() * 40 });
-      strom.push({ k: 'h', x: X0 + 20 + Math.random() * (BR - 40), y: -30, ende: 5 + Math.random() * 25 });
+      strom.push({ x: X0 + 20 + Math.random() * (BR - 40), m: 5 + Math.random() * 35, t: 0 });
     }
     strom = strom.filter(s => {
-      s.y += (s.k === 'e' ? -1 : 1) * 160 * dt;
-      return S.polung === 'durch' && (s.k === 'e' ? s.y > s.ende : s.y < s.ende);
+      s.t += dt;
+      if (s.t >= 1.8) { blitze.push({ x: s.x, y: s.m, a: 1 }); return false; }
+      return S.polung === 'durch';
     });
+    blitze = blitze.filter(b => (b.a -= dt * 1.5) > 0);
 
     if (flug) {
       flug.p += dt / 0.6;
@@ -162,32 +165,36 @@
       if (ev.t < 0.7) return; // erst Spur und Paare zeigen, dann trennen
       let offen = 0;
       const Wc = Math.max(ev.Wsammel, 1);
+      const yOben = -PP / SK, yUnten = K.D + 6;                                   // Elektroden
+      const imZ = (a, b) => Math.max(0, Math.min(b, Wc) - Math.max(a, 0));      // Wegstück in der Sperrschicht
       for (const p of ev.paare) {
         p.t += dt;
         if (p.imFeld) {
-          const unten = Math.min(Wc, K.D);
+          // getrennt: Elektron driftet zum Pluspol (unten), Loch zum Minuspol (oben). Nur die Bewegung
+          // in der Sperrschicht trägt zum Impuls bei (Influenz), danach fließen sie über die Elektroden ab.
           if (!p.eFertig) {
-            const v = 160 * (0.35 + 0.65 * feld(p.ye, Wc)) * dt;  // Elektronen: hohe Beweglichkeit
-            const s = Math.min(v, unten - p.ye); p.ye += s; ev.Q += p.w * s / Wc;
-            if (p.ye >= unten - 1e-6) p.eFertig = true;
+            const v = 160 * (0.35 + 0.65 * feld(p.ye, Wc)) * dt;    // Elektronen: hohe Beweglichkeit
+            const neu = Math.min(yUnten, p.ye + v); ev.Q += p.w * imZ(p.ye, neu) / Wc; p.ye = neu;
+            if (p.ye >= yUnten) p.eFertig = true;
           }
           if (!p.hFertig) {
-            const v = 60 * (0.35 + 0.65 * feld(p.yh, Wc)) * dt;   // Löcher: etwa 3-mal langsamer
-            const s = Math.min(v, p.yh); p.yh -= s; ev.Q += p.w * s / Wc;
-            if (p.yh <= 1e-6) p.hFertig = true;
+            const v = 60 * (0.35 + 0.65 * feld(Math.max(p.yh, 0), Wc)) * dt; // Löcher: etwa 3-mal langsamer
+            const neu = Math.max(yOben, p.yh - v); ev.Q += p.w * imZ(neu, p.yh) / Wc; p.yh = neu;
+            if (p.yh <= yOben) p.hFertig = true;
           }
-          if (p.eFertig) p.ea = Math.max(0, p.ea - dt * 2);
-          if (p.hFertig) p.ha = Math.max(0, p.ha - dt * 2);
+          if (p.eFertig) p.ea = Math.max(0, p.ea - dt * 3);
+          if (p.hFertig) p.ha = Math.max(0, p.ha - dt * 3);
           if (p.ea > 0 || p.ha > 0) offen++;
         } else {
-          // ohne Feld: keine Trennung, Elektron und Loch rekombinieren
+          // ohne Feld: Elektron und Loch bleiben zusammen und rekombinieren
           p.ea = p.ha = Math.max(0, 1 - p.t / 1.6);
+          if (!p.blitz && p.ea < 0.15) { blitze.push({ x: p.x, y: p.y, a: 1 }); p.blitz = true; }
           if (p.ea > 0) offen++;
         }
       }
       if (!offen) {
         ev.fertig = true;
-        pulse.push({ typ: ev.typ, E: ev.Q, Edep: ev.Edep, durch: S.polung === 'durch' && S.U > 0.45 });
+        pulse.push({ typ: ev.typ, E: ev.Q, Edep: ev.Edep, durch: S.polung === 'durch' });
         if (pulse.length > 6) pulse.shift();
       }
     }
@@ -208,9 +215,9 @@
     g.beginPath(); g.moveTo(x - 4.5, y); g.lineTo(x + 4.5, y); g.moveTo(x, y - 4.5); g.lineTo(x, y + 4.5); g.stroke();
   }
   function minus(x, y) {
-    g.strokeStyle = '#b23a3a'; g.lineWidth = 1.3;
-    g.beginPath(); g.arc(x, y, 4.5, 0, 6.3); g.stroke();
-    g.beginPath(); g.moveTo(x - 2.5, y); g.lineTo(x + 2.5, y); g.stroke();
+    g.strokeStyle = '#b23a3a'; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(x, y, 3.8, 0, 6.3); g.stroke();
+    g.beginPath(); g.moveTo(x - 2, y); g.lineTo(x + 2, y); g.stroke();
   }
   const elektron = (x, y, rr) => { g.fillStyle = '#0b5bff'; g.beginPath(); g.arc(x, y, rr, 0, 6.3); g.fill(); };
   const loch = (x, y, rr) => { g.strokeStyle = '#e0261b'; g.lineWidth = 2.2; g.beginPath(); g.arc(x, y, rr, 0, 6.3); g.stroke(); };
@@ -218,11 +225,14 @@
   function zeichne() {
     g.fillStyle = '#fff'; g.fillRect(0, 0, CW, CH);
     const sperr = S.polung === 'sperr';
-    const yZ = py(W);
+    const yZ = py(W), z = zonenReihen();
 
     // Schichten
     g.fillStyle = '#f6d6d6'; g.fillRect(X0, Y0 - PP, BR, PP);
-    if (W > 0.5) { g.fillStyle = 'rgba(255, 226, 120, 0.7)'; g.fillRect(X0, Y0 - 9, BR, 9); } // dünner verarmter Rand der p⁺-Schicht
+    for (let c = 0; c < PS; c++) { // verarmter Rand der p⁺-Schicht: so viele freigelegte ⊖ wie ⊕ in der n-Schicht
+      const fehl = lochVerlust(c, z);
+      if (fehl) { g.fillStyle = 'rgba(255, 226, 120, 0.85)'; const yt = pReiheY(PR - fehl) - 5; g.fillRect(X0 + c * PDX, yt, PDX, Y0 - yt); }
+    }
     g.fillStyle = '#e4ecfa'; g.fillRect(X0, Y0, BR, K.D * SK);
     if (W > 0.5) {
       g.fillStyle = 'rgba(255, 226, 120, 0.55)'; g.fillRect(X0, Y0, BR, yZ - Y0);
@@ -232,19 +242,33 @@
     }
     g.strokeStyle = '#666'; g.lineWidth = 1; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X0 + BR, Y0); g.stroke();
 
-    // p⁺-Schicht: ⊖-Ionen dicht, Löcher daneben
-    for (const a of akz) {
-      minus(a.x, a.y);
-      if (a.ha > 0.02) { g.globalAlpha = a.ha; loch(a.x + 10, a.y + a.hoff, 3); g.globalAlpha = 1; }
+    // p⁺-Schicht: ⊖-Ionen dicht, freie Löcher daneben
+    for (let c = 0; c < PS; c++) {
+      const x = X0 + c * PDX + 4.5;
+      for (let j = 0; j < PR; j++) minus(x, pReiheY(j));
+      for (const v of lKette[c]) {
+        const a = klemme(2 * (v + 1));
+        if (a > 0.02) { g.globalAlpha = a; loch(x + 6, Y0 - PP + 7 + PDY * v, 2.6); g.globalAlpha = 1; }
+      }
     }
-    // n-Schicht: ⊕-Ionen, freie Elektronen
-    for (const d of donor) {
-      const drin = d.y0 < W;
-      g.globalAlpha = 1; plus(d.x, py(d.y0), drin ? '#2c55a8' : '#8aa3d6');
-      if (d.ea > 0.02) { g.globalAlpha = d.ea; elektron(d.x + 16, py(d.ey) + 9, 4.5); g.globalAlpha = 1; }
+    // n-Schicht: ⊕-Ionen (in der Sperrschicht kräftig = nicht abgedeckt), freie Elektronen daneben
+    for (let i = 0; i < NS; i++) {
+      for (let j = 0; j < NR; j++) plus(spaltenX(i), py(reiheY(j)), j < z ? '#2c55a8' : '#8aa3d6');
+      for (const v of eKette[i]) {
+        const y = reiheY(v), a = klemme((K.D + 3 - y) / 12); // verschwindet in der Pluspol-Elektrode
+        if (a > 0.02) { g.globalAlpha = a; elektron(spaltenX(i) + 16, py(Math.min(y, K.D - 9)) + 9, 4.5); g.globalAlpha = 1; }
+      }
     }
-    // Durchlassstrom
-    for (const s of strom) { if (s.k === 'e') elektron(s.x, py(s.y), 4.5); else loch(s.x, py(s.y), 4.5); }
+    // Durchlassstrom: Elektron von unten, Loch von oben, sie treffen sich und rekombinieren
+    for (const s of strom) {
+      const f = Math.min(1, s.t / 1.8), yO = -PP / SK;
+      elektron(s.x, py(K.D - (K.D - s.m) * f), 4.5);
+      loch(s.x, py(yO + (s.m - yO) * f), 4.5);
+    }
+    for (const b of blitze) {
+      g.globalAlpha = b.a * 0.8; g.fillStyle = '#ffb000';
+      g.beginPath(); g.arc(b.x, py(b.y), 4 + (1 - b.a) * 8, 0, 6.3); g.fill(); g.globalAlpha = 1;
+    }
 
     // Feld in der Sperrschicht
     if (W > 25 && sperr) {
@@ -300,8 +324,9 @@
       g.lineTo(ev.x, ev.typ === 'alpha' ? py(K.alphaR) : py(K.D) + 40); g.stroke();
       g.globalAlpha = 1;
       for (const p of ev.paare) {
-        if (p.ea > 0.02) { g.globalAlpha = p.ea; elektron(p.x - 7, py(p.ye), 6.5); }
-        if (p.ha > 0.02) { g.globalAlpha = p.ha; loch(p.x + 7, py(p.yh), 6.5); }
+        const d = p.imFeld ? 7 : 7 * p.ea; // ohne Feld rücken Elektron und Loch zusammen (Rekombination)
+        if (p.ea > 0.02) { g.globalAlpha = p.ea; elektron(p.x - d, py(p.ye), 6.5); }
+        if (p.ha > 0.02) { g.globalAlpha = p.ha; loch(p.x + d, py(p.yh), 6.5); }
         g.globalAlpha = 1;
       }
     }
@@ -313,7 +338,7 @@
   function zeichneMesser() {
     const x0 = 720, x1 = 900, yT = Y0 - PP, yB = py(K.D);
     text('Impulshöhe', (x0 + x1) / 2, yT - 26, 'bold 14px Lato, Arial', '#333', 'center');
-    text('∝ abgegebene Energie', (x0 + x1) / 2, yT - 10, '12px Lato, Arial', '#666', 'center');
+    text('∝ gesammelte Ladung', (x0 + x1) / 2, yT - 10, '12px Lato, Arial', '#666', 'center');
     g.fillStyle = '#f4f6f9'; g.fillRect(x0, yT, x1 - x0, yB - yT);
     g.strokeStyle = '#bbb'; g.lineWidth = 1; g.strokeRect(x0, yT, x1 - x0, yB - yT);
     const Emax = 6000, h = E => (yB - yT) * Math.min(1, E / Emax);
@@ -343,7 +368,7 @@
     if (!sperr) {
       h.className = 'hinweis warn';
       h.textContent = S.U > 0.45
-        ? 'Durchlassrichtung: Die Sperrschicht ist verschwunden. Es fließt ein großer Strom.'
+        ? 'Durchlassrichtung: Die Sperrschicht ist (fast) verschwunden. Es fließt ein großer Strom.'
         : 'Durchlassrichtung: Die Sperrschicht wird schmaler.';
     } else {
       h.className = 'hinweis';
@@ -357,12 +382,16 @@
       const imFeld = ev.paare.some(p => p.imFeld);
       if (ev.t < 0.7) t = ev.typ === 'alpha'
         ? '<b>1. Ionisation:</b> Das α-Teilchen bleibt nach etwa 28 µm stecken und erzeugt dabei sehr viele Elektron-Loch-Paare (3,6 eV pro Paar).'
-        : '<b>1. Ionisation:</b> Das β⁻-Teilchen fliegt durch den ganzen Detektor und erzeugt nur wenige Paare pro µm.';
+        : '<b>1. Ionisation:</b> Das β⁻-Teilchen fliegt durch den ganzen Detektor. Es erzeugt etwa 80 Paare pro µm, rund 500-mal weniger als das α-Teilchen.';
       else t = imFeld
-        ? '<b>2. Trennung:</b> In der Sperrschicht trennt das Feld die Paare: Elektronen zum Pluspol, Löcher zum Minuspol. Die wandernden Ladungen erzeugen den Impuls.'
+        ? (sperr
+          ? '<b>2. Trennung:</b> In der Sperrschicht trennt das Feld die Paare: Elektronen zum Pluspol, Löcher zum Minuspol. Die wandernden Ladungen erzeugen den Impuls.'
+          : '<b>2. Trennung:</b> In der schmalen Rest-Sperrschicht trennt das eigene Feld des Übergangs die Paare: Elektronen zur n-Seite, Löcher zur p-Seite.')
         : '<b>Kein Feld:</b> Hier gibt es keine Sperrschicht. Elektron und Loch werden nicht getrennt und rekombinieren. Es entsteht kein Signal.';
     } else if (aenderung > 0 && sperr) {
-      t = 'Die Spannung zieht die <b>freien Elektronen</b> der n-Schicht zum Pluspol und die <b>Löcher</b> der p-Schicht zum Minuspol. Zurück bleiben ortsfeste Ionen: Die <b>Sperrschicht</b> ändert ihre Breite.';
+      t = richtung > 0
+        ? 'Die Spannung zieht <b>freie Elektronen</b> der n-Schicht zum Pluspol und gleich viele <b>Löcher</b> der p-Schicht zum Minuspol. Zurück bleiben ortsfeste Ionen: Die <b>Sperrschicht</b> wird breiter.'
+        : 'Weniger Spannung: Elektronen fließen vom Pluspol zurück in die n-Schicht, Löcher vom Minuspol zurück in die p-Schicht und decken die Ionen wieder ab. Die <b>Sperrschicht</b> wird schmaler.';
     } else if (ev && ev.fertig) {
       const p = pulse[pulse.length - 1];
       t = p.E < 1
@@ -370,10 +399,11 @@
         : '<b>3. Signal:</b> Impulshöhe ' + (p.E >= 1000 ? zahl(p.E / 1000, 2) + ' MeV' : zahl(p.E, 0) + ' keV') + '. ' + (p.typ === 'alpha'
           ? 'Das α-Teilchen gibt seine ganze Energie ab: großer Impuls.'
           : 'Das β⁻-Teilchen fliegt durch und gibt nur wenig Energie ab: kleiner Impuls.') +
-          (p.E < 0.97 * p.Edep ? ' Ein Teil der Ladung entstand außerhalb der Sperrschicht und fehlt.' : '');
+          (p.E < 0.97 * p.Edep ? ' Ein Teil der Ladung entstand außerhalb der Sperrschicht und fehlt.' : '') +
+          (p.durch ? ' In Durchlassrichtung geht dieser kleine Impuls aber im großen Durchlassstrom unter.' : '');
     } else t = sperr
       ? 'In der <b>Sperrschicht</b> gibt es keine freien Ladungsträger, nur ortsfeste Ionen und ein elektrisches Feld. Schieße ein Teilchen hinein.'
-      : 'In Durchlassrichtung strömen Elektronen und Löcher zum Übergang und rekombinieren dort: großer Strom, keine Sperrschicht.';
+      : 'In Durchlassrichtung strömen Elektronen vom Minuspol und Löcher vom Pluspol zum Übergang und rekombinieren dort paarweise: großer Strom, kaum Sperrschicht.';
     e.innerHTML = t;
   }
 
@@ -396,8 +426,7 @@
     if (d.schuss) schiesse(d.schuss === 'beta' ? 'beta' : 'alpha');
     if (typeof d.U === 'number') { uR.value = d.U; setzeU(); }
   });
-  for (const d of donor) if (d.y0 < W) { d.ey = K.D + 25; d.ea = 0; }
-  akz.forEach((a, k) => { if (k < 20 && W > 0.5) { a.hoff = -40; a.ha = 0; } });
+  initKetten();
   requestAnimationFrame(frame);
   window.HLD = { S, breite, pulse, schiesse };
 })();

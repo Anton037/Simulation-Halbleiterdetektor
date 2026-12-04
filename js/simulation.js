@@ -27,7 +27,7 @@
 
   // ---------------- Zustand ----------------
   const S = {
-    polung: 'sperr', U: 50, zeitlupe: 3,
+    polung: 'sperr', U: 120, zeitlupe: 6,
     feld: true, ionen: true, traeger: true, pause: false,
     auto: false, autoTyp: 'alpha', rate: 1, autoAkku: 0,
     schwelle: 20, bereich: 'auto'
@@ -45,6 +45,7 @@
     while (v === 0) v = Math.random();
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   }
+  const energie = kev => kev >= 1000 ? zahl(kev / 1000, 2) + ' MeV' : zahl(kev, 0) + ' keV';
   const zahl = (x, d = 1) => x.toLocaleString('de-DE', { maximumFractionDigits: d, minimumFractionDigits: d });
   const hoch = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
   function sci(x, d = 2) {
@@ -562,12 +563,18 @@
     if (!ev) return;
     const name = ev.typ === 'alpha' ? 'α-Teilchen' : 'β⁻-Teilchen';
     let t = '<b>' + name + '</b>: erzeugt ' + sci(ev.Nerz, 2) + ' Elektron-Loch-Paare (' +
-      zahl(ev.Nerz * K.Epaar / 1000, 0) + ' keV deponiert).';
+      energie(ev.Nerz * K.Epaar / 1000) + ' abgegeben).';
     if (ev.fertig) {
       const eff = ev.Nerz > 0 ? ev.Q / ev.Nerz * 100 : 0;
-      t += ' Gesammelt: Q = ' + zahl(ev.Q * K.e * 1e15, 1) + ' fC (' + zahl(eff, 0) + ' %), gemessen <b>' + zahl(ev.Emess, 0) + ' keV</b>.';
+      t += ' Gesammelt: Q = ' + zahl(ev.Q * K.e * 1e15, 1) + ' fC (' + zahl(eff, 0) + ' %), gemessen <b>' + energie(ev.Emess) + '</b>.';
     } else t += ' Ladungen werden gesammelt …';
     $('pulsinfo').innerHTML = t;
+  }
+  function zeigeSchritt() { // welcher Schritt des Nachweises gerade läuft
+    const n = fluege.length ? 1 : (letztes && !letztes.fertig ? 2 : (letztes ? 3 : 0));
+    document.querySelectorAll('#schritte li').forEach((li, i) => {
+      li.classList.toggle('aktiv', i + 1 === n); li.classList.toggle('erledigt', i + 1 < n);
+    });
   }
   function zeigeZaehler() {
     $('zaehler').innerHTML = 'Zähler: <b>' + zaehler + '</b> Impulse über der Schwelle, ' + spektrum.length + ' Teilchen nachgewiesen bzw. registriert (' + teilchen + ' geschossen).';
@@ -583,7 +590,7 @@
   document.querySelectorAll('input[name=polung]').forEach(r => r.addEventListener('change', () => {
     S.polung = document.querySelector('input[name=polung]:checked').value;
     const sp = S.polung === 'sperr';
-    const [mx, st, v, ticks] = sp ? [150, 1, 50, [0, 50, 100, 150]] : [0.8, 0.01, 0.3, [0, 0.2, 0.4, 0.6, 0.8]];
+    const [mx, st, v, ticks] = sp ? [150, 1, 120, [0, 50, 100, 150]] : [0.8, 0.01, 0.3, [0, 0.2, 0.4, 0.6, 0.8]];
     for (const el of [uR, $('uZahl')]) { el.min = 0; el.max = mx; el.step = st; }
     uR.value = v; $('uZahl').value = v;
     $('uSkala').innerHTML = ticks.map(t => '<span>' + zahl(t, sp ? 0 : 1) + '</span>').join('');
@@ -623,7 +630,11 @@
   const panel = $('wertePanel');
   $('zWerte').addEventListener('change', e => { panel.hidden = !e.target.checked; });
   $('btnWerte').addEventListener('click', () => { $('zWerte').click(); });
-  $('btnEinklappen').addEventListener('click', () => $('app').classList.toggle('zu'));
+  document.querySelectorAll('[data-zeige]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-zeige]').forEach(x => {
+      x.classList.toggle('aktiv', x === b); $(x.dataset.zeige).hidden = x !== b;
+    });
+  }));
   $('btnTheorie').addEventListener('click', () => $('dlgTheorie').showModal());
   $('btnVersuche').addEventListener('click', () => $('dlgVersuche').showModal());
   document.querySelectorAll('[data-schliessen]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
@@ -642,7 +653,7 @@
       else if (el.type === 'range') { el.value = el.defaultValue; el.dispatchEvent(new Event('input')); }
     });
     fluege.length = 0; ereignisse.length = 0; blitze.length = 0; letztes = null;
-    $('pulsinfo').textContent = 'Noch kein Teilchen. Schieße ein α- oder β⁻-Teilchen auf den Detektor.';
+    $('pulsinfo').textContent = 'Schieße ein α- oder β⁻-Teilchen auf den Detektor.';
     $('btnReset').click();
   });
 
@@ -656,7 +667,7 @@
     zeichneOszi();
     zeichneSpektrum();
     textTakt -= dt;
-    if (textTakt <= 0) { zeigeWerte(); zeigePuls(); textTakt = 0.15; }
+    if (textTakt <= 0) { zeigeWerte(); zeigePuls(); zeigeSchritt(); zeigeZaehler(); textTakt = 0.15; }
     requestAnimationFrame(frame);
   }
   setzeU(); zeigeZaehler();

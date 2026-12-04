@@ -36,7 +36,7 @@
   let M = modell();
   const fluege = [], ereignisse = [], blitze = [], strom = [];
   const spektrum = [];
-  let zaehler = 0, teilchen = 0, letztes = null;
+  let zaehler = 0, teilchen = 0, letztes = null, lauf = 0; // lauf: erhöht sich bei „Löschen“
   let tReal = 0;
 
   // ---------------- Hilfsfunktionen ----------------
@@ -117,7 +117,7 @@
   // ---------------- Teilchen ----------------
   function schiesse(typ) {
     const ex = QX + (Math.random() - 0.5) * 120;
-    fluege.push({ typ, ex, p: 0 });
+    fluege.push({ typ, ex, p: 0, lauf });
     teilchen++;
   }
 
@@ -129,7 +129,7 @@
 
   function erzeugeEreignis(f) {
     const dir = { x: 0, y: 1 }; // Spur im Detektor senkrecht (Teilchen trifft senkrecht auf)
-    const ev = { typ: f.typ, t: 0, Q: 0, qbin: new Float32Array(700), rausch: new Float32Array(700),
+    const ev = { typ: f.typ, lauf: f.lauf, t: 0, Q: 0, qbin: new Float32Array(700), rausch: new Float32Array(700),
       traeger: [], spur: [], spurP: 0, alter: 0, fertig: false, Nerz: 0, sigma: M.sigma, Emess: null };
     for (let i = 0; i < ev.rausch.length; i++) ev.rausch[i] = gauss();
     if (f.typ === 'alpha') {
@@ -146,14 +146,18 @@
       const w = 1500, L = 8;
       let x = f.ex, y = 0, ang = Math.atan2(dir.x, dir.y);
       ev.spur.push({ x, y });
+      // Landau-Fluktuation des Energieverlusts, einmal pro Teilchen gewürfelt (Moyal-Näherung):
+      // λ = −ln(Z²) mit Z normalverteilt; wahrscheinlichster Wert 76 Paare/µm (≈ 82 keV für 300 µm),
+      // Halbwertsbreite ≈ 30 %, langer Ausläufer zu hohen Energien (seltene harte Stöße)
+      const z = gauss(), lam = Math.min(20, -Math.log(z * z + 1e-12));
+      const proUm = 76 * (1 + 0.09 * lam);
       while (y < K.D && x > 0 && x < K.breite && ev.spur.length < 200) {
         // Vielfachstreuung zur besseren Übersicht weggelassen: gerade Spur
         if (Math.cos(ang) < 0.2) ang = Math.sign(ang) * Math.acos(0.2);
         let nx = x + Math.sin(ang) * L, ny = y + Math.cos(ang) * L, fr = 1;
         if (ny > K.D) { fr = (K.D - y) / (ny - y); nx = x + (nx - x) * fr; ny = K.D; }
         if (nx < 0 || nx > K.breite) { const rand = nx < 0 ? 0 : K.breite; const f2 = (rand - x) / (nx - x); fr *= f2; nx = rand; ny = y + (ny - y) * f2; }
-        // Landau-artige Fluktuation: wahrscheinlichster Wert 76 Paare/µm, Mittelwert ca. 108 Paare/µm
-        const paare = (76 + 32 * -Math.log(Math.random() + 1e-12)) * L * fr;
+        const paare = proUm * (0.9 + 0.2 * Math.random()) * L * fr;
         ev.Nerz += paare;
         let nd = paare / w;
         nd = Math.floor(nd) + (Math.random() < nd % 1 ? 1 : 0);
@@ -218,6 +222,7 @@
     for (const c of ev.traeger) if (c.st === 'live') c.st = 'rekombiniert';
     ev.fertig = true;
     ev.Emess = Math.max(0, ev.Q * K.Epaar / 1000 + gauss() * ev.sigma);
+    if (ev.lauf !== lauf) return; // vor dem Löschen geschossen
     spektrum.push({ E: ev.Emess, typ: ev.typ });
     if (ev.Emess > S.schwelle) zaehler++;
     zeigeZaehler();
@@ -315,6 +320,10 @@
         const X = xl + (xr - xl) * (i + 0.5) / nIon;
         g.fillRect(X - 3, yt - 5, 6, 4); g.fillStyle = '#fff'; g.fillRect(X - 2, yt - 3.5, 4, 1); g.fillStyle = '#c05a5a';
       }
+    }
+    if (S.ionen && S.polung === 'sperr') {
+      g.fillStyle = '#b03a3a'; g.font = '11px Lato, Arial, sans-serif'; g.textAlign = 'left';
+      g.fillText('▬ Akzeptor-Ionen (−): Gegenladung zu allen ⊕ der Zone', xl, yt - pp - 24);
     }
     g.strokeStyle = '#999'; g.lineWidth = 1; g.beginPath(); g.moveTo(xl, yt); g.lineTo(xr, yt); g.stroke();
 
@@ -548,6 +557,9 @@
     $('wUv').textContent = zahl(Ufd - K.Ubi, 0) + ' V';
     $('wI').textContent = stromText(Math.abs(M.I));
     const h = $('hinweis');
+    $('schritt2').innerHTML = S.polung === 'durch'
+      ? '<b>Trennung:</b> In Durchlassrichtung gibt es fast kein Feld. Die Paare werden kaum getrennt und rekombinieren, der Rest geht im großen Durchlassstrom unter.'
+      : '<b>Trennung:</b> Nur in der Raumladungszone trennt das Feld die Paare: Elektronen zur n-Seite (+), Löcher zur p-Seite (−).';
     if (S.polung === 'durch') {
       h.className = 'hinweis warn';
       h.textContent = M.I > 1e-5
@@ -581,7 +593,7 @@
     });
   }
   function zeigeZaehler() {
-    $('zaehler').innerHTML = 'Zähler: <b>' + zaehler + '</b> Impulse über der Schwelle, ' + spektrum.length + ' Teilchen nachgewiesen bzw. registriert (' + teilchen + ' geschossen).';
+    $('zaehler').innerHTML = 'Zähler: <b>' + zaehler + '</b> Impulse über der Schwelle, ' + spektrum.length + ' Teilchen registriert (' + teilchen + ' geschossen).';
   }
 
   // ---------------- Bedienelemente ----------------
@@ -615,7 +627,7 @@
     S.schwelle = +e.target.value;
     zaehler = spektrum.filter(s => s.E > S.schwelle).length; zeigeZaehler();
   });
-  $('btnReset').addEventListener('click', () => { spektrum.length = 0; zaehler = 0; teilchen = 0; zeigeZaehler(); });
+  $('btnReset').addEventListener('click', () => { spektrum.length = 0; zaehler = 0; teilchen = 0; lauf++; zeigeZaehler(); });
 
   // ---------------- Oberfläche: Regler, Fenster, Seitenleiste ----------------
   function fuelle(r) { // farbiger Anteil der Reglerspur

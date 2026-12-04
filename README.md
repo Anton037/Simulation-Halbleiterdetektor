@@ -5,27 +5,15 @@ Interaktive Simulation eines Silizium-Halbleiterdetektors für den Physik-Leistu
 **Online ansehen:** https://anton037.github.io/Simulation-Halbleiterdetektor/
 (oder `index.html` lokal im Browser öffnen, es wird keine Installation benötigt)
 
-## Inhalte
+## Seiten
 
-- **p⁺n-Übergang:** dünne p⁺-Schicht auf n-Silizium, ortsfeste Ionen und freie Ladungsträger, Raumladungszone wächst in die n-Schicht, elektrisches Feld
-- **Sperrrichtung / Durchlassrichtung:** Schieberegler für die Spannung, die Breite der Raumladungszone wächst mit √U (voll verarmt ab ca. 104 V), Diodenstrom nach der Shockley-Gleichung
-- **α-Teilchen** (Am-241, 5,49 MeV): Reichweite ca. 28 µm, Bragg-Peak, ca. 1,5·10⁶ Elektron-Loch-Paare
-- **β⁻-Teilchen:** dünne, gestreute Spur durch den ganzen Detektor, ca. 80–110 Paare pro µm (Landau-Verteilung)
-- **Ladungstrennung:** Drift im Feld (Elektronen zur n-Seite, Löcher zur p-Seite), Diffusion und Rekombination in den neutralen Schichten
-- **Messung:** Oszilloskop mit Strom- und Ladungsimpuls, Pulshöhenspektrum mit Schwelle und Zähler
-- **Erklärtexte** (Info-Knopf „i“) und Versuchsvorschläge (Knopf „⁝⁝“) als Info-Fenster mit Formeln
-
-## Bedienung
-
-Der Aufbau orientiert sich an den Simulationen von physik.gym-wst.de: links eine einklappbare Steuerleiste mit farbigen Abschnitten (Regler mit Zahlenfeld, Schalter „Simulation an/aus“, „Alles zurücksetzen“), rechts Detektor, Oszilloskop und Spektrum. Der Info-Knopf im Detektor blendet die aktuellen Messwerte (W, E_max, U_V, I) ein.
-
-## Aufbau
-
-| Datei | Inhalt |
+| Seite | Inhalt |
 |---|---|
-| `index.html` | Seite, Bedienelemente, Info-Fenster (Formeln mit KaTeX) |
-| `css/style.css` | Gestaltung |
-| `js/simulation.js` | physikalisches Modell, Animation, Oszilloskop und Spektrum |
+| `index.html` | **Einfache Simulation**: p⁺n-Diode, Sperrschicht, Spannungsregler (Sperr-/Durchlassrichtung), α- und β⁻-Teilchen, Paare, Impulshöhe |
+| `praesentation.html` | **Präsentation** mit 7 Folien (Pfeiltasten), die Simulation ist auf jeder Folie passend voreingestellt |
+| `experte.html` | Expertenansicht mit Oszilloskop, Pulshöhenspektrum, Schwelle, Zählrate und Zeitlupe |
+
+Dateien: `js/simulation.js` (einfache Ansicht), `js/experte.js` (Expertenansicht), `css/style.css`.
 
 ## Modell und Vereinfachungen
 

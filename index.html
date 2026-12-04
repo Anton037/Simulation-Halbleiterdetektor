@@ -71,78 +71,49 @@
     <button class="schliessen" data-schliessen aria-label="Schließen">×</button>
   </div>
   <nav class="reiter" id="reiter">
-    <button data-tab="t1" class="aktiv">pn-Übergang</button>
-    <button data-tab="t2">Sperrrichtung</button>
-    <button data-tab="t3">Durchlass</button>
-    <button data-tab="t4">Nachweis</button>
-    <button data-tab="t5">α</button>
-    <button data-tab="t6">β⁻</button>
-    <button data-tab="t7">vs. Zählrohr</button>
-    <button data-tab="t8">Modell</button>
+    <button data-tab="t1" class="aktiv">Diode</button>
+    <button data-tab="t2">Nachweis</button>
+    <button data-tab="t3">α und β⁻</button>
+    <button data-tab="t4">vs. Zählrohr</button>
+    <button data-tab="t5">Modell</button>
   </nav>
   <div class="fenster-inhalt">
     <section id="t1" class="tab aktiv">
-      <h3>Der pn-Übergang</h3>
-      <p>Reines Silizium leitet bei Raumtemperatur kaum. Durch <b>Dotierung</b> entstehen frei bewegliche Ladungsträger:</p>
+      <h3>Die Diode in Sperrrichtung</h3>
       <ul>
-        <li><b>n-Schicht:</b> Fremdatome mit 5 Valenzelektronen (z. B. Phosphor) geben je ein Elektron ab. Zurück bleibt ein ortsfestes, positives <b>Donator-Ion</b>.</li>
-        <li><b>p-Schicht:</b> Fremdatome mit 3 Valenzelektronen (z. B. Bor) nehmen ein Elektron auf. Es entsteht ein bewegliches <b>Loch</b> (wirkt wie eine positive Ladung) und ein ortsfestes, negatives <b>Akzeptor-Ion</b>.</li>
+        <li><b>n-Schicht:</b> freie Elektronen und ortsfeste, positive Donator-Ionen ⊕.<br><b>p-Schicht:</b> freie Löcher und ortsfeste, negative Akzeptor-Ionen ⊖.</li>
+        <li>Am Übergang rekombinieren Elektronen und Löcher. Es bleibt die <b>Sperrschicht</b>: keine freien Ladungsträger, nur Ionen und ein <b>elektrisches Feld</b>.</li>
+        <li><b>Sperrrichtung</b> (Minuspol an p, Pluspol an n): Die Spannung zieht die freien Ladungsträger ab, die Sperrschicht wird breiter. Ab etwa 104 V ist der ganze Detektor (300 µm) Sperrschicht. Es fließt fast kein Strom.</li>
+        <li><b>Durchlassrichtung:</b> Die Sperrschicht verschwindet, es fließt ein großer Strom. Das winzige Signal eines Teilchens geht darin unter. Darum betreibt man den Detektor immer in Sperrrichtung.</li>
       </ul>
-      <p>An der Grenzfläche diffundieren Elektronen in die p-Schicht und Löcher in die n-Schicht und rekombinieren. Zurück bleiben die ortsfesten Ionen: Es bildet sich die <b>Raumladungszone</b> (Sperrschicht), in der es <b>keine freien Ladungsträger</b> gibt. Die Ionen erzeugen ein elektrisches Feld, das von der n- zur p-Seite zeigt und die weitere Diffusion stoppt. Die zugehörige Diffusionsspannung beträgt bei Silizium etwa \(U_D \approx 0{,}6\,\text{V}\).</p>
     </section>
     <section id="t2" class="tab">
-      <h3>Sperrrichtung: die Zone wird breiter</h3>
-      <p>Legt man den <b>Minuspol an die p-Schicht</b> und den <b>Pluspol an die n-Schicht</b>, werden Löcher und Elektronen von der Grenzfläche weggezogen. Die Raumladungszone wächst, und es fließt nur ein winziger Sperrstrom (Nanoampere).</p>
-      <div class="formel">$$W=\sqrt{\frac{2\,\varepsilon_r\varepsilon_0\,(U_D+U)}{e}\left(\frac{1}{N_A}+\frac{1}{N_D}\right)}\;\overset{N_A\gg N_D}{\approx}\;\sqrt{\frac{2\,\varepsilon_r\varepsilon_0\,(U_D+U)}{e\,N_D}}\quad\Rightarrow\quad W\sim\sqrt{U}$$</div>
-      <p>Ein echter Detektor ist ein <b>p⁺n-Übergang</b>: eine sehr dünne (unter 1 µm), stark dotierte p⁺-Schicht als Eintrittsfenster auf schwach dotiertem n-Silizium. Weil auf beiden Seiten gleich viel Ionenladung freigelegt werden muss (\(N_A\,x_p = N_D\,x_n\)), wächst die Zone fast nur in die schwach dotierte n-Schicht. Die Gegenladung sitzt als hauchdünne Schicht negativer Akzeptor-Ionen am Rand der p⁺-Schicht.</p>
-      <p>In der Simulation ist \(\varepsilon_r = 11{,}7\) (Silizium), \(N_D = 1{,}5\cdot10^{12}\,\text{cm}^{-3}\) und der Detektor 300 µm dick. Schon ohne äußere Spannung ist die Zone etwa 23 µm breit. Ab der <b>Verarmungsspannung \(U_V \approx 104\,\text{V}\)</b> ist der ganze Detektor frei von beweglichen Ladungsträgern („voll verarmt“). Das gesamte Volumen ist dann empfindlich.</p>
-      <p>Das Feld nimmt in der Zone linear ab: Am Übergang ist es am stärksten, am unteren Rand der Zone null (Gauß’sches Gesetz für die gleichmäßig verteilte Ladung der Donator-Ionen).</p>
+      <h3>Funktionsprinzip: Energiemessung</h3>
+      <ol>
+        <li><b>Ionisation:</b> Das Teilchen gibt seine Energie \(E\) an das Silizium ab und erzeugt Elektron-Loch-Paare, im Mittel <b>3,6 eV pro Paar</b>.</li>
+        <li><b>Trennung:</b> Das Feld der Sperrschicht zieht die Elektronen zum Pluspol und die Löcher zum Minuspol.</li>
+        <li><b>Signal:</b> Die wandernden Ladungen erzeugen einen Spannungsimpuls. Seine Höhe ist proportional zur Ladung und damit zur abgegebenen Energie:</li>
+      </ol>
+      <div class="formel">$$N=\frac{E}{3{,}6\,\text{eV}}\qquad Q=N\cdot e$$</div>
+      <p>Paare außerhalb der Sperrschicht werden nicht getrennt und rekombinieren. Ihre Ladung fehlt im Signal.</p>
     </section>
     <section id="t3" class="tab">
-      <h3>Warum nicht in Durchlassrichtung?</h3>
-      <p>In Durchlassrichtung schrumpft die Raumladungszone, und schon ab etwa 0,5 V fließt ein großer Strom (Shockley-Gleichung):</p>
-      <div class="formel">$$I = I_S\left(e^{\,U/U_T}-1\right),\qquad U_T=\frac{kT}{e}\approx 25{,}9\,\text{mV}$$</div>
-      <p>Das Signal eines Teilchens beträgt nur einige Femtocoulomb und geht in diesem Strom und seinem Rauschen völlig unter. Außerdem fehlt das Feld, das die erzeugten Ladungen trennt. <b>Ein Halbleiterdetektor wird deshalb immer in Sperrrichtung betrieben.</b> Probiere es aus: Schalte auf Durchlassrichtung und schieße ein Teilchen.</p>
+      <h3>α- und β⁻-Teilchen</h3>
+      <p><b>α (5,5 MeV):</b> ionisiert sehr dicht und bleibt nach etwa <b>28 µm</b> stecken. Kurz vor dem Ende ist der Energieverlust am größten (Bragg-Kurve). Es gibt seine <b>ganze Energie</b> ab: \(5{,}5\,\text{MeV} / 3{,}6\,\text{eV} \approx 1{,}5\cdot10^{6}\) Paare.</p>
+      <p><b>β⁻ (schnelles Elektron):</b> ionisiert schwach und fliegt durch den Detektor. Es gibt nur einen <b>kleinen Teil</b> seiner Energie ab, meist etwa 80 keV.</p>
+      <p><b>Energiespektrum:</b> Trägt man viele gemessene Energien in ein Energie-Häufigkeits-Diagramm ein, zeigt ein α-Strahler scharfe Linien. An ihrer Energie erkennt man das Nuklid (Nuklidkarte). Das Spektrum zeigt die Expertenansicht.</p>
     </section>
     <section id="t4" class="tab">
-      <h3>Nachweis: Elektron-Loch-Paare</h3>
-      <p>Ein geladenes Teilchen ionisiert auf seinem Weg das Silizium: Elektronen werden aus dem Valenzband ins Leitungsband gehoben. Pro Paar werden im Mittel <b>3,6 eV</b> benötigt (die Bandlücke beträgt nur 1,12 eV, der Rest geht als Wärme in Gitterschwingungen).</p>
-      <div class="formel">$$N=\frac{E}{3{,}6\,\text{eV}}\qquad Q=N\cdot e$$</div>
-      <p>In der Raumladungszone trennt das Feld die Paare sofort: <b>Elektronen wandern zur n-Seite (Pluspol), Löcher zur p-Seite (Minuspol)</b>. Solange sich die Ladungen bewegen, fließt im äußeren Stromkreis ein Strom (Influenz). Ein ladungsempfindlicher Vorverstärker integriert diesen Strom zu einem Spannungsimpuls, dessen <b>Höhe proportional zur abgegebenen Energie</b> ist. Der Stromimpuls hat einen schnellen und einen langsamen Anteil. Beim α-Teilchen, das oben eintritt, sind die Löcher schnell fertig: Sie laufen höchstens 28 µm durch das starke Feld am Übergang. Den langsamen Anteil liefern die Elektronen, die bis zu 300 µm durch das schwächere Feld unten driften müssen, obwohl sie etwa dreimal beweglicher sind als Löcher.</p>
-      <p>Paare, die in der <b>neutralen</b> Schicht entstehen, spüren kein Feld. Sie bewegen sich nur langsam durch Diffusion. Ein Teil rekombiniert, der Rest erreicht die Zone erst nach Mikrosekunden, also viel zu spät für den schnellen Impuls, den die Elektronik auswertet. Diese Ladung fehlt im Signal.</p>
+      <h3>Vergleich mit dem Geiger-Müller-Zählrohr</h3>
+      <p>Das Zählrohr liefert wegen der Gasentladung immer gleich große Impulse. Es misst nur die <b>Zählrate</b>. Der Halbleiterdetektor liefert Impulse <b>proportional zur Energie</b> und misst so auch die <b>Energie</b> der Strahlung.</p>
     </section>
     <section id="t5" class="tab">
-      <h3>α-Teilchen</h3>
-      <p>α-Teilchen (He-Kerne, Ladung 2e) sind schwer und vergleichsweise langsam. Nach der Bethe-Formel gilt für den Energieverlust pro Weg</p>
-      <div class="formel">$$-\frac{\mathrm{d}E}{\mathrm{d}x}\sim\frac{z^2}{v^2}$$</div>
-      <p>Sie ionisieren daher extrem dicht und haben in Silizium nur eine <b>Reichweite von etwa 28 µm</b> (5,5 MeV). Kurz vor dem Stillstand ist der Energieverlust am größten (<b>Bragg-Peak</b>).</p>
-      <p>Beispiel: \(5{,}486\,\text{MeV} / 3{,}6\,\text{eV} \approx 1{,}5\cdot10^{6}\) Paare, also \(Q \approx 0{,}24\,\text{pC}\). Bleibt das Teilchen in der Raumladungszone stecken, wird die gesamte Energie gemessen, und im Spektrum entsteht eine scharfe <b>Linie bei 5,5 MeV</b>. So kann man mit Halbleiterdetektoren α-Strahler anhand ihrer Energie unterscheiden.</p>
-      <p><b>Versuch:</b> Weil die Zone direkt unter dem dünnen Eintrittsfenster beginnt, wird das α-Teilchen schon bei kleiner Sperrspannung fast vollständig gemessen. Nur bei 0 V ist die Zone (23 µm) etwas dünner als die Reichweite, und am Ende der Spur geht Ladung verloren.</p>
-    </section>
-    <section id="t6" class="tab">
-      <h3>β⁻-Teilchen</h3>
-      <p>β⁻-Teilchen sind schnelle Elektronen (Ladung −e, fast Lichtgeschwindigkeit). Sie ionisieren nur schwach, etwa <b>80 bis 110 Paare pro µm</b>, und durchdringen den 300 µm dicken Detektor meist vollständig. Dabei werden sie an Atomkernen gestreut, die Spur ist leicht geknickt.</p>
-      <p>Sie geben also nur einen Teil ihrer Energie ab, bei voller Verarmung (300 µm) am häufigsten etwa <b>80 keV</b>. Das Spektrum ist keine scharfe Linie, sondern eine asymmetrische <b>Landau-Verteilung</b>: steiler Anstieg, Maximum bei etwa 80 keV und ein langer Ausläufer zu hohen Energien (seltene, harte Stöße). Die Pulshöhe wächst mit der Breite der Raumladungszone, also mit der Sperrspannung.</p>
-    </section>
-    <section id="t7" class="tab">
-      <h3>Vorteile gegenüber dem Geiger-Müller-Zählrohr</h3>
+      <h3>Vereinfachungen</h3>
       <ul>
-        <li>Das Zählrohr liefert wegen der Gasentladung (Lawine) unabhängig von der Energie immer gleich große Impulse und kann daher keine Energie messen. Der Halbleiterdetektor liefert dagegen <b>energieproportionale</b> Impulse.</li>
-        <li>Pro Ladungsträgerpaar nur 3,6 eV statt etwa 26 bis 34 eV in Gas (Ionisationskammer): rund zehnmal mehr Ladungsträger, dadurch geringere statistische Schwankung und eine <b>sehr gute Energieauflösung</b>.</li>
-        <li>Festkörper sind etwa 1000-mal dichter als Gas: kompakter Aufbau.</li>
-        <li>Sehr schnelle Signale (Nanosekunden), sehr kurze Totzeit (beim Zählrohr etwa 100 µs).</li>
-      </ul>
-    </section>
-    <section id="t8" class="tab">
-      <h3>Vereinfachungen der Simulation</h3>
-      <ul>
-        <li>Die p⁺-Schicht ist stark vergrößert gezeichnet (real unter 1 µm). Ihr Energieverlust (Totschicht) wird vernachlässigt.</li>
-        <li>Ionen und freie Ladungsträger sind nur als grobes Raster gezeichnet (real etwa 10⁶ Donator-Ionen pro (100 µm)³). Jedes freie Elektron gehört zu einem ⊕-Ion, jedes freie Loch zu einem ⊖-Ion.</li>
-        <li>Ladungsbilanz: In der p⁺-Schicht fehlen immer genau so viele Löcher, wie in der n-Schicht Elektronen fehlen. Weil die p⁺-Schicht real millionenfach stärker dotiert ist, ist ihr verarmter Rand in Wirklichkeit hauchdünn.</li>
-        <li>Ein gezeichnetes Elektron-Loch-Paar steht für sehr viele Paare: beim α-Teilchen etwa 190 000, beim β⁻-Teilchen etwa 3 000. Elektron und Loch sind leicht nebeneinander gezeichnet, real entstehen sie am selben Ort.</li>
-        <li>Die Teilchen treffen senkrecht auf. Die Vielfachstreuung der β⁻-Teilchen ist weggelassen, ihre Spur ist gerade.</li>
-        <li>Alle Bewegungen sind in starker Zeitlupe gezeigt. Real dauert die Ladungssammlung nur einige Nanosekunden.</li>
-        <li>Energieverluste vor dem Detektor werden nicht berücksichtigt. Real misst man α-Teilchen im <b>Vakuum</b>: Ein 5,5-MeV-α-Teilchen kommt in Luft nur etwa 4 cm weit.</li>
+        <li>Die p-Schicht ist stark vergrößert gezeichnet, real ist sie unter 1 µm dünn.</li>
+        <li>Ionen und Ladungsträger sind nur als grobes Raster gezeichnet. Ein gezeichnetes Elektron-Loch-Paar steht für sehr viele Paare.</li>
+        <li>Alle Bewegungen laufen in starker Zeitlupe. Real dauert die Ladungssammlung nur Nanosekunden.</li>
+        <li>Real misst man α-Teilchen im Vakuum, denn in Luft kommen sie nur etwa 4 cm weit.</li>
       </ul>
     </section>
   </div>
@@ -156,17 +127,15 @@
   </div>
   <div class="fenster-inhalt">
     <ol class="versuche">
-      <li>\(U = 0\,\text{V}\): Wie breit ist die Sperrschicht? Warum ist sie nicht null?</li>
-      <li>Erhöhe die Sperrspannung schrittweise. Wohin fließen die freien Elektronen und Löcher? Wie hängt \(W\) von \(U\) ab? (Vervierfachung von \(U\) ⇒ Verdopplung von \(W\))</li>
-      <li>Schieße β⁻-Teilchen bei 10 V, 40 V und 120 V. Vergleiche die Impulshöhen und erkläre den Unterschied.</li>
-      <li>Schieße α-Teilchen bei 0 V und bei 50 V. Warum ändert sich die Impulshöhe kaum?</li>
-      <li>Vergleiche die Impulshöhen von α und β⁻. Wie kann man die Strahlungsarten unterscheiden?</li>
-      <li>Schalte auf Durchlassrichtung: Was passiert mit den Ladungsträgern und mit dem Impuls?</li>
+      <li>Erhöhe die Sperrspannung. Was passiert mit den freien Ladungsträgern und mit der Sperrschicht?</li>
+      <li>Schieße ein α- und ein β⁻-Teilchen. Vergleiche die Impulshöhen und erkläre den Unterschied.</li>
+      <li>Schieße β⁻-Teilchen bei 10 V und bei 120 V. Warum ist der Impuls bei 10 V kleiner?</li>
+      <li>Schalte auf Durchlassrichtung und schieße ein Teilchen. Warum entsteht kein brauchbarer Impuls?</li>
     </ol>
   </div>
 </dialog>
 
-<script src="js/simulation.js?v=9"></script>
+<script src="js/simulation.js?v=10"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
   onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>

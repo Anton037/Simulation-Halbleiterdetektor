@@ -374,7 +374,7 @@
       h.className = 'hinweis';
       h.textContent = W >= K.D
         ? 'Der ganze Detektor ist Sperrschicht (ab ≈ ' + zahl(Uvoll, 0) + ' V).'
-        : 'W ~ √U: Vierfache Spannung ergibt doppelte Breite.';
+        : 'Mehr Sperrspannung ergibt eine breitere Sperrschicht.';
     }
     let t;
     if (flug) t = flug.typ === 'alpha' ? 'Ein α-Teilchen (Heliumkern) fliegt auf den Detektor zu.' : 'Ein β⁻-Teilchen (schnelles Elektron) fliegt auf den Detektor zu.';

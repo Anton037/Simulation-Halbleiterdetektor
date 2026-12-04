@@ -13,13 +13,17 @@ Interaktive Simulation eines Silizium-Halbleiterdetektors für den Physik-Leistu
 - **β⁻-Teilchen:** dünne, gestreute Spur durch den ganzen Detektor, ca. 80–110 Paare pro µm (Landau-Verteilung)
 - **Ladungstrennung:** Drift im Feld (Elektronen zur n-Seite, Löcher zur p-Seite), Diffusion und Rekombination in den neutralen Schichten
 - **Messung:** Oszilloskop mit Strom- und Ladungsimpuls, Pulshöhenspektrum mit Schwelle und Zähler
-- **Erklärtexte** und Versuchsvorschläge für die Präsentation direkt unter der Simulation
+- **Erklärtexte** (Info-Knopf „i“) und Versuchsvorschläge (Knopf „⁝⁝“) als Info-Fenster mit Formeln
+
+## Bedienung
+
+Der Aufbau orientiert sich an den Simulationen von physik.gym-wst.de: links eine einklappbare Steuerleiste mit farbigen Abschnitten (Regler mit Zahlenfeld, Schalter „Simulation an/aus“, „Alles zurücksetzen“), rechts Detektor, Oszilloskop und Spektrum. Der Info-Knopf im Detektor blendet die aktuellen Messwerte (W, E_max, U_V, I) ein.
 
 ## Aufbau
 
 | Datei | Inhalt |
 |---|---|
-| `index.html` | Seite, Bedienelemente, Erklärtexte |
+| `index.html` | Seite, Bedienelemente, Info-Fenster (Formeln mit KaTeX) |
 | `css/style.css` | Gestaltung |
 | `js/simulation.js` | physikalisches Modell, Animation, Oszilloskop und Spektrum |
 

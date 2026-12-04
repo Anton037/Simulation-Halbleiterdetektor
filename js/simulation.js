@@ -375,7 +375,7 @@
     const qx = px(QX), qy = py(QY);
     g.fillStyle = '#555'; g.fillRect(qx - 28, qy - 16, 56, 12);
     g.fillStyle = '#8a8a8a'; g.fillRect(qx - 12, qy - 5, 24, 5);
-    g.fillStyle = '#333'; g.font = '13px system-ui, sans-serif'; g.textAlign = 'left';
+    g.fillStyle = '#333'; g.font = '13px Lato, Arial, sans-serif'; g.textAlign = 'left';
     g.fillText('radioaktives Präparat', qx + 36, qy - 4);
     for (const f of fluege) {
       const x = QX + (f.ex - QX) * f.p, y = QY + (0 - QY) * f.p;
@@ -385,18 +385,18 @@
       g.beginPath(); g.moveTo(px(xa), py(ya)); g.lineTo(px(x), py(y)); g.stroke();
       g.fillStyle = f.typ === 'alpha' ? '#e8590c' : '#0b8fbf';
       g.beginPath(); g.arc(px(x), py(y), f.typ === 'alpha' ? 6 : 3.5, 0, 6.3); g.fill();
-      g.font = 'bold 14px system-ui, sans-serif';
+      g.font = 'bold 14px Lato, Arial, sans-serif';
       g.fillText(f.typ === 'alpha' ? 'α' : 'β⁻', px(x) + 9, py(y) + 4);
     }
 
     // Beschriftung links
-    g.font = '13px system-ui, sans-serif'; g.fillStyle = '#333'; g.textAlign = 'right';
+    g.font = '13px Lato, Arial, sans-serif'; g.fillStyle = '#333'; g.textAlign = 'right';
     g.strokeStyle = '#666';
     for (let d = 0; d <= K.D; d += 50) {
       g.beginPath(); g.moveTo(xl - 6, py(d)); g.lineTo(xl, py(d)); g.stroke();
       g.fillStyle = '#777'; g.fillText(d + ' µm', xl - 9, py(d) + 4);
     }
-    g.textAlign = 'left'; g.font = 'bold 14px system-ui, sans-serif';
+    g.textAlign = 'left'; g.font = 'bold 14px Lato, Arial, sans-serif';
     const pMitte = M.voll ? null : (0 + zo) / 2, nMitte = M.voll ? null : (zu + K.D) / 2;
     g.fillStyle = '#b03a3a';
     g.fillText('p-Schicht', 8, py(pMitte !== null && zo > 18 ? pMitte : 12) + 5);
@@ -406,10 +406,10 @@
     g.strokeStyle = '#a08300'; g.lineWidth = 2;
     const bx = 88;
     g.beginPath(); g.moveTo(bx + 6, py(zo)); g.lineTo(bx, py(zo)); g.lineTo(bx, py(zu)); g.lineTo(bx + 6, py(zu)); g.stroke();
-    g.fillStyle = '#7d6600'; g.font = '12px system-ui, sans-serif';
+    g.fillStyle = '#7d6600'; g.font = '12px Lato, Arial, sans-serif';
     const zy = py(K.D / 2);
     g.fillText('Raum-', 8, zy - 14); g.fillText('ladungs-', 8, zy); g.fillText('zone', 8, zy + 14);
-    g.font = 'bold 12px system-ui, sans-serif';
+    g.font = 'bold 12px Lato, Arial, sans-serif';
     g.fillText('W = ' + zahl(M.W, M.W < 10 ? 1 : 0) + ' µm', 8, zy + 32);
 
     // Stromkreis rechts
@@ -425,9 +425,9 @@
     const lang = (y) => { g.beginPath(); g.moveTo(wx - 18, y); g.lineTo(wx + 18, y); g.stroke(); };
     const kurz = (y) => { g.lineWidth = 6; g.beginPath(); g.moveTo(wx - 9, y); g.lineTo(wx + 9, y); g.stroke(); g.lineWidth = 3; };
     if (sperr) { kurz(yb1); lang(yb2); } else { lang(yb1); kurz(yb2); }
-    g.font = 'bold 15px system-ui, sans-serif'; g.fillStyle = '#c62828';
+    g.font = 'bold 15px Lato, Arial, sans-serif'; g.fillStyle = '#c62828';
     g.fillText(sperr ? '−' : '+', wx + 24, yb1 + 5); g.fillText(sperr ? '+' : '−', wx + 24, yb2 + 8);
-    g.fillStyle = '#333'; g.font = '13px system-ui, sans-serif';
+    g.fillStyle = '#333'; g.font = '13px Lato, Arial, sans-serif';
     g.fillText('U = ' + (sperr ? zahl(S.U, 0) : zahl(S.U, 2)) + ' V', wx + 40, yb1 + 14);
     // Widerstand
     g.lineWidth = 2; g.strokeStyle = '#333';
@@ -440,14 +440,14 @@
     g.moveTo(wx + 28, ky - 10); g.lineTo(wx + 28, ky + 10); g.moveTo(wx + 28, ky); g.lineTo(wx + 40, ky); g.stroke();
     g.beginPath(); g.moveTo(wx + 40, ky - 18); g.lineTo(wx + 40, ky + 18); g.lineTo(wx + 72, ky); g.closePath();
     g.fillStyle = '#fff'; g.fill(); g.stroke();
-    g.fillStyle = '#333'; g.font = '11px system-ui, sans-serif';
+    g.fillStyle = '#333'; g.font = '11px Lato, Arial, sans-serif';
     g.fillText('Ver-', wx + 30, ky + 34); g.fillText('stärker', wx + 30, ky + 46);
     g.fillText('→ Oszi', wx + 74, ky + 4);
     // Strommessung
-    g.font = '12px system-ui, sans-serif';
+    g.font = '12px Lato, Arial, sans-serif';
     g.fillText('I = ' + stromText(Math.abs(M.I)), wx + 14, yA + 60);
     // Polaritaet an den Elektroden
-    g.font = 'bold 13px system-ui, sans-serif';
+    g.font = 'bold 13px Lato, Arial, sans-serif';
     g.fillStyle = '#555';
     g.fillText('Elektrode (' + (sperr ? '−' : '+') + ')', xr - 110, yt - 12);
     g.fillText('Elektrode (' + (sperr ? '+' : '−') + ')', xr - 110, yb + 22);
@@ -460,7 +460,7 @@
     g.strokeStyle = '#1f3a28'; g.lineWidth = 1;
     for (let i = 0; i <= 10; i++) { const x = l + (W - l - r) * i / 10; g.beginPath(); g.moveTo(x, o); g.lineTo(x, H - u); g.stroke(); }
     for (let i = 0; i <= 4; i++) { const y = o + (H - o - u) * i / 4; g.beginPath(); g.moveTo(l, y); g.lineTo(W - r, y); g.stroke(); }
-    g.fillStyle = '#8fbf9c'; g.font = '11px system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillStyle = '#8fbf9c'; g.font = '11px Lato, Arial, sans-serif'; g.textAlign = 'center';
     const T = 20;
     for (let i = 0; i <= 10; i += 2) g.fillText((T * i / 10) + ' ns', l + (W - l - r) * i / 10, H - 10);
     g.textAlign = 'left';
@@ -512,7 +512,7 @@
     }
     g.strokeStyle = '#333'; g.lineWidth = 1;
     g.beginPath(); g.moveTo(l, o); g.lineTo(l, H - u); g.lineTo(W - r, H - u); g.stroke();
-    g.fillStyle = '#444'; g.font = '11px system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillStyle = '#444'; g.font = '11px Lato, Arial, sans-serif'; g.textAlign = 'center';
     for (let i = 0; i <= 5; i++) {
       const x = l + (W - l - r) * i / 5;
       g.beginPath(); g.moveTo(x, H - u); g.lineTo(x, H - u + 4); g.stroke();
@@ -577,13 +577,16 @@
   const uR = $('uRegler');
   function setzeU() {
     S.U = +uR.value;
-    $('uWert').textContent = S.polung === 'sperr' ? zahl(S.U, 0) + ' V' : zahl(S.U, 2) + ' V';
+    fuelle(uR);
   }
   uR.addEventListener('input', setzeU);
   document.querySelectorAll('input[name=polung]').forEach(r => r.addEventListener('change', () => {
     S.polung = document.querySelector('input[name=polung]:checked').value;
-    if (S.polung === 'sperr') { uR.min = 0; uR.max = 150; uR.step = 1; uR.value = 50; }
-    else { uR.min = 0; uR.max = 0.8; uR.step = 0.01; uR.value = 0.3; }
+    const sp = S.polung === 'sperr';
+    const [mx, st, v, ticks] = sp ? [150, 1, 50, [0, 50, 100, 150]] : [0.8, 0.01, 0.3, [0, 0.2, 0.4, 0.6, 0.8]];
+    for (const el of [uR, $('uZahl')]) { el.min = 0; el.max = mx; el.step = st; }
+    uR.value = v; $('uZahl').value = v;
+    $('uSkala').innerHTML = ticks.map(t => '<span>' + zahl(t, sp ? 0 : 1) + '</span>').join('');
     setzeU();
   }));
   $('btnAlpha').addEventListener('click', () => schiesse('alpha'));
@@ -591,17 +594,57 @@
   $('auto').addEventListener('change', e => { S.auto = e.target.checked; });
   $('autoTyp').addEventListener('change', e => { S.autoTyp = e.target.value; });
   $('rate').addEventListener('input', e => { S.rate = +e.target.value; });
-  $('zeitlupe').addEventListener('input', e => { S.zeitlupe = +e.target.value; $('zlWert').textContent = zahl(S.zeitlupe, 1) + ' ns'; });
+  $('zeitlupe').addEventListener('input', e => { S.zeitlupe = +e.target.value; });
   $('zFeld').addEventListener('change', e => { S.feld = e.target.checked; });
   $('zIonen').addEventListener('change', e => { S.ionen = e.target.checked; });
   $('zTraeger').addEventListener('change', e => { S.traeger = e.target.checked; });
-  $('pause').addEventListener('change', e => { S.pause = e.target.checked; });
+  $('simAn').addEventListener('change', e => { S.pause = !e.target.checked; });
   $('bereich').addEventListener('change', e => { S.bereich = e.target.value; });
   $('schwelle').addEventListener('input', e => {
-    S.schwelle = +e.target.value; $('swWert').textContent = S.schwelle + ' keV';
+    S.schwelle = +e.target.value;
     zaehler = spektrum.filter(s => s.E > S.schwelle).length; zeigeZaehler();
   });
   $('btnReset').addEventListener('click', () => { spektrum.length = 0; zaehler = 0; teilchen = 0; zeigeZaehler(); });
+
+  // ---------------- Oberfläche: Regler, Fenster, Seitenleiste ----------------
+  function fuelle(r) { // farbiger Anteil der Reglerspur
+    r.style.setProperty('--anteil', ((r.value - r.min) / (r.max - r.min) * 100) + '%');
+  }
+  document.querySelectorAll('.zahlfeld[data-fuer]').forEach(z => {
+    const r = $(z.dataset.fuer);
+    r.addEventListener('input', () => { z.value = r.value; fuelle(r); });
+    z.addEventListener('change', () => {
+      const v = Math.min(+r.max, Math.max(+r.min, +z.value || 0));
+      r.value = v; z.value = r.value;
+      r.dispatchEvent(new Event('input'));
+    });
+    fuelle(r);
+  });
+  const panel = $('wertePanel');
+  $('zWerte').addEventListener('change', e => { panel.hidden = !e.target.checked; });
+  $('btnWerte').addEventListener('click', () => { $('zWerte').click(); });
+  $('btnEinklappen').addEventListener('click', () => $('app').classList.toggle('zu'));
+  $('btnTheorie').addEventListener('click', () => $('dlgTheorie').showModal());
+  $('btnVersuche').addEventListener('click', () => $('dlgVersuche').showModal());
+  document.querySelectorAll('[data-schliessen]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+  document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+  document.querySelectorAll('#reiter button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#reiter button, .tab').forEach(x => x.classList.remove('aktiv'));
+    b.classList.add('aktiv'); $(b.dataset.tab).classList.add('aktiv');
+  }));
+  $('btnAlles').addEventListener('click', () => { // alle Bedienelemente auf Startwerte
+    const p = document.querySelector('input[name=polung][value=sperr]');
+    if (!p.checked) { p.checked = true; p.dispatchEvent(new Event('change')); }
+    document.querySelectorAll('#leiste input, #leiste select').forEach(el => {
+      if (el.name === 'polung') return;
+      if (el.type === 'checkbox') { if (el.checked !== el.defaultChecked) { el.checked = el.defaultChecked; el.dispatchEvent(new Event('change')); } }
+      else if (el.tagName === 'SELECT') { el.selectedIndex = 0; el.dispatchEvent(new Event('change')); }
+      else if (el.type === 'range') { el.value = el.defaultValue; el.dispatchEvent(new Event('input')); }
+    });
+    fluege.length = 0; ereignisse.length = 0; blitze.length = 0; letztes = null;
+    $('pulsinfo').textContent = 'Noch kein Teilchen. Schieße ein α- oder β⁻-Teilchen auf den Detektor.';
+    $('btnReset').click();
+  });
 
   // ---------------- Hauptschleife ----------------
   let zuletzt = performance.now(), textTakt = 0;

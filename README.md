@@ -1,1 +1,30 @@
-# Simulation-Halbleiterdetektor
+# Simulation Halbleiterdetektor
+
+Interaktive Simulation eines Silizium-Halbleiterdetektors für den Physik-Leistungskurs (Jahrgang 13).
+
+**Online ansehen:** https://anton037.github.io/Simulation-Halbleiterdetektor/
+(oder `index.html` lokal im Browser öffnen, es wird keine Installation benötigt)
+
+## Inhalte
+
+- **pn-Übergang:** p- und n-Schicht mit ortsfesten Ionen und freien Ladungsträgern, Raumladungszone und elektrisches Feld
+- **Sperrrichtung / Durchlassrichtung:** Schieberegler für die Spannung, die Breite der Raumladungszone wächst mit √U (voll verarmt ab ca. 104 V), Diodenstrom nach der Shockley-Gleichung
+- **α-Teilchen** (Am-241, 5,49 MeV): Reichweite ca. 28 µm, Bragg-Peak, ca. 1,5·10⁶ Elektron-Loch-Paare
+- **β⁻-Teilchen:** dünne, gestreute Spur durch den ganzen Detektor, ca. 80–110 Paare pro µm (Landau-Verteilung)
+- **Ladungstrennung:** Drift im Feld (Elektronen zur n-Seite, Löcher zur p-Seite), Diffusion und Rekombination in den neutralen Schichten
+- **Messung:** Oszilloskop mit Strom- und Ladungsimpuls, Pulshöhenspektrum mit Schwelle und Zähler
+- **Erklärtexte** und Versuchsvorschläge für die Präsentation direkt unter der Simulation
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Seite, Bedienelemente, Erklärtexte |
+| `css/style.css` | Gestaltung |
+| `js/simulation.js` | physikalisches Modell, Animation, Oszilloskop und Spektrum |
+
+## Modell und Vereinfachungen
+
+Silizium (ε_r = 11,7), Detektordicke 300 µm, symmetrische Dotierung N_A = N_D = 3·10¹² cm⁻³, Diffusionsspannung 0,6 V, 3,6 eV pro Elektron-Loch-Paar. Driftgeschwindigkeit aus Beweglichkeit mit Sättigung, Signal über Influenz (Satz von Ramo).
+
+Vereinfacht: symmetrische statt p⁺n-Dotierung, ein Punkt steht für viele Ladungsträger, verkürzte Lebensdauer in der neutralen Schicht, Zeitlupe, keine Energieverluste vor dem Detektor, keine γ-Strahlung.

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halbleiterdetektor – Simulation</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Halbleiterdetektor</h1>
+  <p>Simulation eines Silizium-Sperrschichtdetektors: pn-Übergang, Raumladungszone und Nachweis von α- und β⁻-Strahlung</p>
+</header>
+
+<main>
+  <section class="sim">
+    <canvas id="detektor" width="760" height="660" aria-label="Querschnitt durch den Halbleiterdetektor"></canvas>
+    <div class="legende">
+      <span><i class="ion-a"></i>Akzeptor-Ion (ortsfest, −)</span>
+      <span><i class="ion-d"></i>Donator-Ion (ortsfest, +)</span>
+      <span><i class="loch"></i>Loch (beweglich, +)</span>
+      <span><i class="elek"></i>Elektron (beweglich, −)</span>
+      <span><i class="loch neu"></i><i class="elek neu"></i>durch Strahlung erzeugtes Paar</span>
+      <span><i class="pfeil"></i>elektrisches Feld E</span>
+    </div>
+  </section>
+
+  <aside class="steuerung">
+    <fieldset>
+      <legend>Spannungsquelle</legend>
+      <div class="radios">
+        <label><input type="radio" name="polung" value="sperr" checked> Sperrrichtung</label>
+        <label><input type="radio" name="polung" value="durch"> Durchlassrichtung</label>
+      </div>
+      <label class="regler">Spannung U = <b id="uWert">50 V</b>
+        <input type="range" id="uRegler" min="0" max="150" step="1" value="50">
+      </label>
+      <table class="werte">
+        <tr><td>Breite der Raumladungszone W</td><td id="wW">–</td></tr>
+        <tr><td>max. Feldstärke E<sub>max</sub></td><td id="wE">–</td></tr>
+        <tr><td>Verarmungsspannung U<sub>V</sub></td><td id="wUv">–</td></tr>
+        <tr><td>Diodenstrom I</td><td id="wI">–</td></tr>
+      </table>
+      <p id="hinweis" class="hinweis"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Strahlung</legend>
+      <div class="knoepfe">
+        <button id="btnAlpha" class="alpha">α-Teilchen<small>Am-241, 5,49 MeV</small></button>
+        <button id="btnBeta" class="beta">β⁻-Teilchen<small>Sr-90, schnell</small></button>
+      </div>
+      <label class="check"><input type="checkbox" id="auto"> Präparat dauerhaft strahlen lassen</label>
+      <div class="zeile">
+        <select id="autoTyp">
+          <option value="alpha">nur α</option>
+          <option value="beta">nur β⁻</option>
+          <option value="mix">α und β⁻ gemischt</option>
+        </select>
+        <label>Rate <input type="range" id="rate" min="0.2" max="4" step="0.2" value="1"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Darstellung</legend>
+      <label class="regler">Zeitlupe: 1 s ≙ <b id="zlWert">3 ns</b>
+        <input type="range" id="zeitlupe" min="0.5" max="15" step="0.5" value="3">
+      </label>
+      <label class="check"><input type="checkbox" id="zFeld" checked> Feldpfeile</label>
+      <label class="check"><input type="checkbox" id="zIonen" checked> ortsfeste Ionen</label>
+      <label class="check"><input type="checkbox" id="zTraeger" checked> freie Ladungsträger</label>
+      <label class="check"><input type="checkbox" id="pause"> Pause</label>
+    </fieldset>
+  </aside>
+
+  <section class="messung">
+    <div class="karte">
+      <h2>Oszilloskop (letztes Teilchen)</h2>
+      <canvas id="oszi" width="560" height="240"></canvas>
+      <p id="pulsinfo" class="info">Noch kein Teilchen. Schieße ein α- oder β⁻-Teilchen auf den Detektor.</p>
+    </div>
+    <div class="karte">
+      <h2>Pulshöhenspektrum</h2>
+      <canvas id="spektrum" width="560" height="240"></canvas>
+      <div class="zeile">
+        <label>Bereich
+          <select id="bereich">
+            <option value="auto">automatisch</option>
+            <option value="250">0 – 250 keV</option>
+            <option value="6000">0 – 6000 keV</option>
+          </select>
+        </label>
+        <label>Schwelle <b id="swWert">20 keV</b> <input type="range" id="schwelle" min="0" max="200" step="5" value="20"></label>
+        <button id="btnReset" class="klein">Löschen</button>
+      </div>
+      <p id="zaehler" class="info">Zähler: 0 Impulse</p>
+    </div>
+  </section>
+
+  <section class="erklaerung">
+    <h2>Physikalischer Hintergrund</h2>
+
+    <details open>
+      <summary>1. Der pn-Übergang</summary>
+      <p>Reines Silizium leitet bei Raumtemperatur kaum. Durch <b>Dotierung</b> entstehen frei bewegliche Ladungsträger:</p>
+      <ul>
+        <li><b>n-Schicht:</b> Fremdatome mit 5 Valenzelektronen (z. B. Phosphor) geben je ein Elektron ab. Zurück bleibt ein ortsfestes, positives <b>Donator-Ion</b>.</li>
+        <li><b>p-Schicht:</b> Fremdatome mit 3 Valenzelektronen (z. B. Bor) nehmen ein Elektron auf. Es entsteht ein bewegliches <b>Loch</b> (wirkt wie eine positive Ladung) und ein ortsfestes, negatives <b>Akzeptor-Ion</b>.</li>
+      </ul>
+      <p>An der Grenzfläche diffundieren Elektronen in die p-Schicht und Löcher in die n-Schicht und rekombinieren. Zurück bleiben die ortsfesten Ionen: Es bildet sich die <b>Raumladungszone</b> (Sperrschicht), in der es <b>keine freien Ladungsträger</b> gibt. Die Ionen erzeugen ein elektrisches Feld, das von der n- zur p-Seite zeigt und die weitere Diffusion stoppt. Die zugehörige Diffusionsspannung beträgt bei Silizium etwa U<sub>D</sub> ≈ 0,6 V.</p>
+    </details>
+
+    <details>
+      <summary>2. Sperrrichtung: die Zone wird breiter</summary>
+      <p>Legt man den <b>Minuspol an die p-Schicht</b> und den <b>Pluspol an die n-Schicht</b>, werden Löcher und Elektronen von der Grenzfläche weggezogen. Die Raumladungszone wächst, und es fließt nur ein winziger Sperrstrom (Nanoampere).</p>
+      <p class="formel">W = √( 2 ε<sub>r</sub> ε<sub>0</sub> (U<sub>D</sub> + U) / e · (1/N<sub>A</sub> + 1/N<sub>D</sub>) ) &nbsp; ⇒ &nbsp; W ~ √U</p>
+      <p>In der Simulation ist ε<sub>r</sub> = 11,7 (Silizium), N<sub>A</sub> = N<sub>D</sub> = 3·10<sup>12</sup> cm<sup>−3</sup> und der Detektor 300 µm dick. Ab der <b>Verarmungsspannung U<sub>V</sub> ≈ 104 V</b> ist der ganze Detektor frei von beweglichen Ladungsträgern („voll verarmt“). Das gesamte Volumen ist dann empfindlich.</p>
+      <p>Das Feld ist in der Zone dreieckförmig, am Übergang am stärksten und an den Rändern null (Gauß’sches Gesetz für die gleichmäßig verteilte Ionenladung).</p>
+    </details>
+
+    <details>
+      <summary>3. Warum nicht in Durchlassrichtung?</summary>
+      <p>In Durchlassrichtung schrumpft die Raumladungszone, und schon ab etwa 0,5 V fließt ein großer Strom (Milliampere). Das Signal eines Teilchens beträgt nur einige Femtocoulomb und geht in diesem Strom und seinem Rauschen völlig unter. Außerdem fehlt das Feld, das die erzeugten Ladungen trennt. <b>Ein Halbleiterdetektor wird deshalb immer in Sperrrichtung betrieben.</b> Probiere es aus: Schalte auf Durchlassrichtung und beobachte Spektrum und Oszilloskop.</p>
+    </details>
+
+    <details>
+      <summary>4. Nachweis: Elektron-Loch-Paare</summary>
+      <p>Ein geladenes Teilchen ionisiert auf seinem Weg das Silizium: Elektronen werden aus dem Valenzband ins Leitungsband gehoben. Pro Paar werden im Mittel <b>3,6 eV</b> benötigt (die Bandlücke beträgt nur 1,12 eV, der Rest geht als Wärme in Gitterschwingungen).</p>
+      <p class="formel">N = E / 3,6 eV &nbsp; &nbsp; Q = N · e</p>
+      <p>In der Raumladungszone trennt das Feld die Paare sofort: <b>Elektronen wandern zur n-Seite (Pluspol), Löcher zur p-Seite (Minuspol)</b>. Solange sich die Ladungen bewegen, fließt im äußeren Stromkreis ein Strom (Influenz). Ein ladungsempfindlicher Vorverstärker integriert diesen Strom zu einem Spannungsimpuls, dessen <b>Höhe proportional zur abgegebenen Energie</b> ist. Elektronen sind etwa dreimal beweglicher als Löcher, darum besteht der Stromimpuls aus einem schnellen und einem langsamen Anteil.</p>
+      <p>Paare, die in der <b>neutralen</b> Schicht entstehen, spüren kein Feld. Sie bewegen sich nur durch Diffusion und rekombinieren meist, bevor sie die Zone erreichen. Diese Ladung fehlt im Signal.</p>
+    </details>
+
+    <details>
+      <summary>5. α-Teilchen</summary>
+      <p>α-Teilchen (He-Kerne, Ladung 2e) sind schwer und vergleichsweise langsam. Nach der Bethe-Formel gilt für den Energieverlust pro Weg dE/dx ~ z²/v². Sie ionisieren daher extrem dicht und haben in Silizium nur eine <b>Reichweite von etwa 28 µm</b> (5,5 MeV). Kurz vor dem Stillstand ist der Energieverlust am größten (<b>Bragg-Peak</b>).</p>
+      <p>Beispiel: 5,486 MeV / 3,6 eV ≈ <b>1,5·10<sup>6</sup> Paare</b>, also Q ≈ 0,24 pC. Bleibt das Teilchen in der Raumladungszone stecken, wird die gesamte Energie gemessen, und im Spektrum entsteht eine scharfe <b>Linie bei 5,5 MeV</b>. So kann man mit Halbleiterdetektoren α-Strahler anhand ihrer Energie unterscheiden.</p>
+      <p><b>Versuch:</b> Bei kleiner Sperrspannung endet die Spur in der neutralen p-Schicht. Die Paare rekombinieren, und der Impuls ist viel kleiner oder fehlt. Erhöhe die Spannung, bis die Zone die Oberfläche erreicht.</p>
+    </details>
+
+    <details>
+      <summary>6. β⁻-Teilchen</summary>
+      <p>β⁻-Teilchen sind schnelle Elektronen (Ladung −e, fast Lichtgeschwindigkeit). Sie ionisieren nur schwach, etwa <b>80 bis 110 Paare pro µm</b>, und durchdringen den 300 µm dicken Detektor meist vollständig. Dabei werden sie an Atomkernen gestreut, die Spur ist leicht geknickt.</p>
+      <p>Sie geben also nur einen Teil ihrer Energie ab, bei voller Verarmung (300 µm) typisch <b>80 bis 120 keV</b>. Das Spektrum ist keine scharfe Linie, sondern eine asymmetrische <b>Landau-Verteilung</b> mit langem Ausläufer zu hohen Energien (seltene, harte Stöße). Die Pulshöhe wächst mit der Breite der Raumladungszone, also mit der Sperrspannung.</p>
+    </details>
+
+    <details>
+      <summary>7. Vorteile gegenüber dem Geiger-Müller-Zählrohr</summary>
+      <ul>
+        <li>Pro Ladungsträgerpaar nur 3,6 eV statt etwa 26 bis 34 eV im Gas: rund zehnmal mehr Ladungsträger, dadurch geringere statistische Schwankung und eine <b>sehr gute Energieauflösung</b>.</li>
+        <li>Das Zählrohr liefert unabhängig von der Energie immer gleich große Impulse, der Halbleiterdetektor dagegen <b>energieproportionale</b> Impulse.</li>
+        <li>Festkörper sind etwa 1000-mal dichter als Gas: kompakter Aufbau.</li>
+        <li>Sehr schnelle Signale (Nanosekunden), keine Totzeit wie beim Zählrohr.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>8. Vereinfachungen der Simulation</summary>
+      <ul>
+        <li>Symmetrische Dotierung (p- und n-Schicht gleich stark). Reale Detektoren haben meist eine sehr dünne, hoch dotierte p⁺-Schicht auf einem schwach dotierten n-Substrat. Die Zone wächst dann fast nur in die n-Seite.</li>
+        <li>Ein gezeichneter Punkt steht für viele Ladungsträger: bei α etwa 9500 Paare, bei β⁻ etwa 500 Paare.</li>
+        <li>Die Lebensdauer der Ladungsträger in der neutralen Schicht ist stark verkürzt (25 ns). Die Bewegung wird in Zeitlupe gezeigt, real dauert die Sammlung nur wenige Nanosekunden.</li>
+        <li>Energieverluste vor dem Detektor (Luft, Eintrittsfenster), Rückstreuung und γ-Strahlung werden nicht berücksichtigt.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Versuche für die Präsentation</summary>
+      <ol>
+        <li>U = 0 V: Wie breit ist die Raumladungszone? Warum ist sie nicht null?</li>
+        <li>Erhöhe die Sperrspannung schrittweise. Wie hängt W von U ab? (Vervierfachung von U ⇒ Verdopplung von W)</li>
+        <li>Schieße α-Teilchen bei 5 V, 40 V und 120 V. Vergleiche die Pulshöhen und erkläre den Unterschied.</li>
+        <li>Lass das Präparat im gemischten Modus strahlen: Wo liegen α- und β⁻-Ereignisse im Spektrum?</li>
+        <li>Wie kann man mit der Schwelle nur α-Teilchen zählen?</li>
+        <li>Schalte auf Durchlassrichtung: Was passiert mit Strom, Rauschen und Spektrum?</li>
+      </ol>
+    </details>
+  </section>
+</main>
+
+<footer>Simulation für den Physik-Leistungskurs · Modell und Zahlenwerte für Silizium · <a href="https://github.com/Anton037/Simulation-Halbleiterdetektor">Quellcode auf GitHub</a></footer>
+
+<script src="js/simulation.js"></script>
+</body>
+</html>

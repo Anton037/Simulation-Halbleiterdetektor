@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <div class="app" id="app">
@@ -115,7 +115,7 @@
       </div>
       <ol class="schritte" id="schritte">
         <li><b>Ionisation:</b> Das Teilchen erzeugt auf seiner Spur Elektron-Loch-Paare (3,6 eV pro Paar).</li>
-        <li><b>Trennung:</b> Nur in der Raumladungszone trennt das Feld die Paare: Elektronen zur n-Seite (+), Löcher zur p-Seite (−).</li>
+        <li id="schritt2"><b>Trennung:</b> Nur in der Raumladungszone trennt das Feld die Paare: Elektronen zur n-Seite (+), Löcher zur p-Seite (−).</li>
         <li><b>Signal:</b> Die wandernden Ladungen erzeugen einen Stromimpuls. Seine Ladung Q ist proportional zur abgegebenen Energie.</li>
       </ol>
       <div class="legende">
@@ -186,8 +186,8 @@
       <h3>Nachweis: Elektron-Loch-Paare</h3>
       <p>Ein geladenes Teilchen ionisiert auf seinem Weg das Silizium: Elektronen werden aus dem Valenzband ins Leitungsband gehoben. Pro Paar werden im Mittel <b>3,6 eV</b> benötigt (die Bandlücke beträgt nur 1,12 eV, der Rest geht als Wärme in Gitterschwingungen).</p>
       <div class="formel">$$N=\frac{E}{3{,}6\,\text{eV}}\qquad Q=N\cdot e$$</div>
-      <p>In der Raumladungszone trennt das Feld die Paare sofort: <b>Elektronen wandern zur n-Seite (Pluspol), Löcher zur p-Seite (Minuspol)</b>. Solange sich die Ladungen bewegen, fließt im äußeren Stromkreis ein Strom (Influenz). Ein ladungsempfindlicher Vorverstärker integriert diesen Strom zu einem Spannungsimpuls, dessen <b>Höhe proportional zur abgegebenen Energie</b> ist. Elektronen sind etwa dreimal beweglicher als Löcher, darum besteht der Stromimpuls aus einem schnellen und einem langsamen Anteil.</p>
-      <p>Paare, die in der <b>neutralen</b> Schicht entstehen, spüren kein Feld. Sie bewegen sich nur durch Diffusion und rekombinieren meist, bevor sie die Zone erreichen. Diese Ladung fehlt im Signal.</p>
+      <p>In der Raumladungszone trennt das Feld die Paare sofort: <b>Elektronen wandern zur n-Seite (Pluspol), Löcher zur p-Seite (Minuspol)</b>. Solange sich die Ladungen bewegen, fließt im äußeren Stromkreis ein Strom (Influenz). Ein ladungsempfindlicher Vorverstärker integriert diesen Strom zu einem Spannungsimpuls, dessen <b>Höhe proportional zur abgegebenen Energie</b> ist. Der Stromimpuls hat einen schnellen und einen langsamen Anteil. Beim α-Teilchen, das oben eintritt, sind die Löcher schnell fertig: Sie laufen höchstens 28 µm durch das starke Feld am Übergang. Den langsamen Anteil liefern die Elektronen, die bis zu 300 µm durch das schwächere Feld unten driften müssen, obwohl sie etwa dreimal beweglicher sind als Löcher.</p>
+      <p>Paare, die in der <b>neutralen</b> Schicht entstehen, spüren kein Feld. Sie bewegen sich nur langsam durch Diffusion. Ein Teil rekombiniert, der Rest erreicht die Zone erst nach Mikrosekunden, also viel zu spät für den schnellen Impuls, den die Elektronik auswertet. Diese Ladung fehlt im Signal.</p>
     </section>
     <section id="t5" class="tab">
       <h3>α-Teilchen</h3>
@@ -200,15 +200,15 @@
     <section id="t6" class="tab">
       <h3>β⁻-Teilchen</h3>
       <p>β⁻-Teilchen sind schnelle Elektronen (Ladung −e, fast Lichtgeschwindigkeit). Sie ionisieren nur schwach, etwa <b>80 bis 110 Paare pro µm</b>, und durchdringen den 300 µm dicken Detektor meist vollständig. Dabei werden sie an Atomkernen gestreut, die Spur ist leicht geknickt.</p>
-      <p>Sie geben also nur einen Teil ihrer Energie ab, bei voller Verarmung (300 µm) typisch <b>80 bis 120 keV</b>. Das Spektrum ist keine scharfe Linie, sondern eine asymmetrische <b>Landau-Verteilung</b> mit langem Ausläufer zu hohen Energien (seltene, harte Stöße). Die Pulshöhe wächst mit der Breite der Raumladungszone, also mit der Sperrspannung.</p>
+      <p>Sie geben also nur einen Teil ihrer Energie ab, bei voller Verarmung (300 µm) am häufigsten etwa <b>80 keV</b>. Das Spektrum ist keine scharfe Linie, sondern eine asymmetrische <b>Landau-Verteilung</b>: steiler Anstieg, Maximum bei etwa 80 keV und ein langer Ausläufer zu hohen Energien (seltene, harte Stöße). Die Pulshöhe wächst mit der Breite der Raumladungszone, also mit der Sperrspannung.</p>
     </section>
     <section id="t7" class="tab">
       <h3>Vorteile gegenüber dem Geiger-Müller-Zählrohr</h3>
       <ul>
-        <li>Pro Ladungsträgerpaar nur 3,6 eV statt etwa 26 bis 34 eV im Gas: rund zehnmal mehr Ladungsträger, dadurch geringere statistische Schwankung und eine <b>sehr gute Energieauflösung</b>.</li>
-        <li>Das Zählrohr liefert unabhängig von der Energie immer gleich große Impulse, der Halbleiterdetektor dagegen <b>energieproportionale</b> Impulse.</li>
+        <li>Das Zählrohr liefert wegen der Gasentladung (Lawine) unabhängig von der Energie immer gleich große Impulse und kann daher keine Energie messen. Der Halbleiterdetektor liefert dagegen <b>energieproportionale</b> Impulse.</li>
+        <li>Pro Ladungsträgerpaar nur 3,6 eV statt etwa 26 bis 34 eV in Gas (Ionisationskammer): rund zehnmal mehr Ladungsträger, dadurch geringere statistische Schwankung und eine <b>sehr gute Energieauflösung</b>.</li>
         <li>Festkörper sind etwa 1000-mal dichter als Gas: kompakter Aufbau.</li>
-        <li>Sehr schnelle Signale (Nanosekunden), keine Totzeit wie beim Zählrohr.</li>
+        <li>Sehr schnelle Signale (Nanosekunden), sehr kurze Totzeit (beim Zählrohr etwa 100 µs).</li>
       </ul>
     </section>
     <section id="t8" class="tab">
@@ -221,7 +221,8 @@
         <li>Die seitliche Diffusion der driftenden Ladungsträger (wenige µm) ist weggelassen, sie driften genau senkrecht.</li>
         <li>In der p⁺-Schicht sind nur die Löcher und die freigelegten Akzeptor-Ionen am Rand zur Raumladungszone gezeichnet.</li>
         <li>Die Lebensdauer der Ladungsträger in der neutralen Schicht ist stark verkürzt (25 ns). Die Bewegung wird in Zeitlupe gezeigt, real dauert die Sammlung nur wenige Nanosekunden.</li>
-        <li>Energieverluste vor dem Detektor (Luft, Eintrittsfenster), Rückstreuung und γ-Strahlung werden nicht berücksichtigt.</li>
+        <li>Energieverluste vor dem Detektor (Luft, Eintrittsfenster), Rückstreuung und γ-Strahlung werden nicht berücksichtigt. Real misst man α-Teilchen im <b>Vakuum</b>: Ein 5,5-MeV-α-Teilchen kommt in Luft nur etwa 4 cm weit und verliert schon auf wenigen Millimetern merklich Energie.</li>
+        <li>Die negativen Akzeptor-Ionen am Rand der p⁺-Schicht tragen zusammen genau so viel Ladung wie alle positiven Donator-Ionen der Zone. Sie sitzen nur viel dichter, deshalb sind es im Bild wenige Symbole.</li>
       </ul>
     </section>
   </div>
@@ -245,7 +246,7 @@
   </div>
 </dialog>
 
-<script src="js/simulation.js?v=6"></script>
+<script src="js/simulation.js?v=7"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
   onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>

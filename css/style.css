@@ -1,0 +1,112 @@
+:root {
+  --bg: #f3f5f8;
+  --karte: #ffffff;
+  --text: #1d2430;
+  --leise: #5b6676;
+  --rand: #d6dbe3;
+  --akzent: #1f5fbf;
+  --alpha: #e8590c;
+  --beta: #0b8fbf;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header {
+  background: linear-gradient(90deg, #17345f, #1f5fbf);
+  color: #fff;
+  padding: 18px 24px;
+}
+header h1 { margin: 0; font-size: 1.7rem; }
+header p { margin: 4px 0 0; opacity: .9; }
+
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+}
+.sim, .steuerung fieldset, .karte, .erklaerung {
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 10px;
+}
+.sim { padding: 10px; }
+canvas { display: block; width: 100%; height: auto; }
+#detektor { border-radius: 6px; }
+
+.legende {
+  display: flex; flex-wrap: wrap; gap: 6px 16px;
+  font-size: .82rem; color: var(--leise); padding: 8px 4px 0;
+}
+.legende i {
+  display: inline-block; width: 11px; height: 11px; margin-right: 5px;
+  vertical-align: -1px;
+}
+.legende .ion-a { background: #c98585; }
+.legende .ion-d { background: #7f9fd3; }
+.legende .loch { border: 2px solid #e49a9a; border-radius: 50%; }
+.legende .elek { background: #8fb0e8; border-radius: 50%; }
+.legende .loch.neu { border-color: #e0261b; }
+.legende .elek.neu { background: #0b5bff; }
+.legende .pfeil { width: 16px; height: 3px; background: #c7a400; vertical-align: 3px; }
+
+.steuerung { display: flex; flex-direction: column; gap: 12px; }
+fieldset { margin: 0; padding: 10px 14px 14px; }
+legend { font-weight: 700; padding: 0 6px; }
+.radios { display: flex; gap: 14px; margin-bottom: 8px; flex-wrap: wrap; }
+.regler { display: block; margin: 6px 0; }
+.regler input { width: 100%; }
+.check { display: block; margin: 3px 0; }
+.werte { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: 6px; }
+.werte td { padding: 3px 0; border-bottom: 1px solid #eef0f4; }
+.werte td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hinweis { font-size: .85rem; margin: 8px 0 0; padding: 6px 8px; border-radius: 6px; background: #eef4ff; color: #23406e; }
+.hinweis.warn { background: #fff1e6; color: #8a3b00; }
+
+.knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+button {
+  font: inherit; cursor: pointer; border: 0; border-radius: 8px;
+  padding: 10px 8px; color: #fff; font-weight: 700;
+}
+button small { display: block; font-weight: 400; font-size: .75rem; opacity: .9; }
+button.alpha { background: var(--alpha); }
+button.beta { background: var(--beta); }
+button.klein { background: #66707f; padding: 4px 10px; font-weight: 500; }
+button:hover { filter: brightness(1.08); }
+button:active { transform: translateY(1px); }
+.zeile { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: .9rem; }
+.zeile input[type=range] { width: 110px; vertical-align: middle; }
+select { font: inherit; padding: 3px; }
+
+.messung {
+  grid-column: 1 / -1;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+}
+.karte { padding: 10px 14px; }
+.karte h2 { font-size: 1.05rem; margin: 2px 0 8px; }
+.info { font-size: .88rem; color: var(--leise); margin: 8px 0 2px; min-height: 2.6em; }
+.info b { color: var(--text); }
+
+.erklaerung { grid-column: 1 / -1; padding: 6px 20px 16px; }
+.erklaerung h2 { font-size: 1.25rem; }
+details { border-top: 1px solid var(--rand); padding: 8px 0; }
+summary { cursor: pointer; font-weight: 700; font-size: 1.02rem; }
+details p, details li { max-width: 80ch; }
+.formel {
+  font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
+  background: #f6f8fb; border-left: 3px solid var(--akzent);
+  padding: 6px 12px; font-size: 1.05rem;
+}
+footer { text-align: center; color: var(--leise); font-size: .85rem; padding: 10px 16px 24px; }
+footer a { color: var(--akzent); }
+
+@media (max-width: 980px) {
+  main { grid-template-columns: 1fr; padding: 16px; }
+  .messung { grid-template-columns: 1fr; }
+}

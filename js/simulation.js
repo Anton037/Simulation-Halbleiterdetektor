@@ -109,14 +109,14 @@
 
   // Gitter aus Dotieratomen: jedes hat ein ortsfestes Ion und (außerhalb der Zone) einen freien Ladungsträger
   const gitter = [];
-  for (let y = 7; y < K.D; y += 14) for (let x = 8; x < K.breite; x += 14) {
+  for (let y = 15; y < K.D; y += 30) for (let x = 20; x < K.breite; x += 30) {
     gitter.push({ x, y, p: false, a: 1, ph1: Math.random() * 6.3, ph2: Math.random() * 6.3,
       f1: 0.6 + Math.random(), f2: 0.6 + Math.random() });
   }
 
   // ---------------- Teilchen ----------------
   function schiesse(typ) {
-    const ex = QX + (Math.random() - 0.5) * 140;
+    const ex = QX + (Math.random() - 0.5) * 120;
     fluege.push({ typ, ex, p: 0 });
     teilchen++;
   }
@@ -128,27 +128,26 @@
   }
 
   function erzeugeEreignis(f) {
-    const dx = f.ex - QX, dy = 0 - QY, l = Math.hypot(dx, dy);
-    const dir = { x: dx / l, y: dy / l };
+    const dir = { x: 0, y: 1 }; // Spur im Detektor senkrecht (Teilchen trifft senkrecht auf)
     const ev = { typ: f.typ, t: 0, Q: 0, qbin: new Float32Array(700), rausch: new Float32Array(700),
       traeger: [], spur: [], spurP: 0, alter: 0, fertig: false, Nerz: 0, sigma: M.sigma, Emess: null };
     for (let i = 0; i < ev.rausch.length; i++) ev.rausch[i] = gauss();
     if (f.typ === 'alpha') {
-      const R = K.alphaR, n = 160, w = K.alphaE * 1000 / K.Epaar / n;
+      const R = K.alphaR, n = 60, w = K.alphaE * 1000 / K.Epaar / n;
       ev.spur = [{ x: f.ex, y: 0 }, { x: f.ex + dir.x * R, y: dir.y * R }];
       for (let i = 0; i < n; i++) {
         // Energieverlust nach Geiger: Restenergie ~ (Restreichweite)^(2/3) => Bragg-Peak am Ende
         const u = (i + Math.random()) / n;
         const s = R * (1 - Math.pow(1 - u, 1.5));
-        paar(ev, f.ex + dir.x * s + gauss() * 0.6, dir.y * s + gauss() * 0.6, w);
+        paar(ev, f.ex + gauss() * 0.8, dir.y * s, w);
       }
       ev.Nerz = n * w;
     } else {
-      const w = 500, L = 8;
+      const w = 1500, L = 8;
       let x = f.ex, y = 0, ang = Math.atan2(dir.x, dir.y);
       ev.spur.push({ x, y });
       while (y < K.D && x > 0 && x < K.breite && ev.spur.length < 200) {
-        ang += gauss() * 0.10;
+        // Vielfachstreuung zur besseren Übersicht weggelassen: gerade Spur
         if (Math.cos(ang) < 0.2) ang = Math.sign(ang) * Math.acos(0.2);
         let nx = x + Math.sin(ang) * L, ny = y + Math.cos(ang) * L, fr = 1;
         if (ny > K.D) { fr = (K.D - y) / (ny - y); nx = x + (nx - x) * fr; ny = K.D; }
@@ -160,11 +159,13 @@
         nd = Math.floor(nd) + (Math.random() < nd % 1 ? 1 : 0);
         for (let i = 0; i < nd; i++) {
           const t = Math.random();
-          paar(ev, x + (nx - x) * t + gauss() * 0.5, y + (ny - y) * t, w);
+          paar(ev, x + (nx - x) * t + gauss() * 0.8, y + (ny - y) * t, w);
         }
         x = nx; y = ny;
         ev.spur.push({ x, y });
       }
+      // Gewichte so anpassen, dass die gezeichneten Punkte genau die erzeugte Ladung tragen
+      if (ev.traeger.length) { const f = ev.Nerz / (ev.traeger.length / 2 * w); for (const c of ev.traeger) c.w *= f; }
       ev.austritt = { x: x + Math.sin(ang) * 70, y: y + Math.cos(ang) * 70 };
     }
     ereignisse.push(ev);
@@ -189,7 +190,6 @@
           weg = Math.min(v * dt, c.y - grenze); c.y -= weg;
           if (c.y <= grenze + 1e-9) c.st = 'gesammelt';
         }
-        c.x += gauss() * Math.sqrt(2 * (c.k === 'e' ? K.Dn : K.Dp) * dt) * 0.5;
         // Influenz (Satz von Ramo): dq = q · Weg / Breite der Zone
         const dq = c.w * Math.max(weg, 0) / M.W;
         ev.Q += dq; ev.qbin[bin] += dq;
@@ -306,10 +306,10 @@
     g.fillStyle = '#f3c9c9'; g.fillRect(xl, yt - pp, xr - xl, pp);
     if (S.traeger) {
       g.strokeStyle = '#d77'; g.lineWidth = 1.3;
-      for (let x = 6; x < K.breite; x += 9) { g.beginPath(); g.arc(px(x) + 2 * Math.sin(tReal * 2 + x), yt - pp + 4, 2.2, 0, 6.3); g.stroke(); }
+      for (let x = 20; x < K.breite; x += 30) { g.beginPath(); g.arc(px(x) + 12, yt - pp + 4, 2.6, 0, 6.3); g.stroke(); }
     }
     if (S.ionen) {
-      const nIon = Math.max(4, Math.round(Math.sqrt(M.Utot) * 4)); // gleiche Gesamtladung wie die Donator-Ionen der Zone
+      const nIon = Math.max(3, Math.min(18, Math.round(Math.sqrt(M.Utot) * 1.6))); // gleiche Gesamtladung wie die Donator-Ionen der Zone
       g.fillStyle = '#c05a5a';
       for (let i = 0; i < nIon; i++) {
         const X = xl + (xr - xl) * (i + 0.5) / nIon;
@@ -322,21 +322,17 @@
     const t = tReal;
     for (const s of gitter) {
       const X = px(s.x), Y = py(s.y), z = inZone(s.y);
-      if (S.ionen) {
-        g.globalAlpha = z ? 0.95 : 0.35;
-        g.fillStyle = s.p ? '#c98585' : '#7f9fd3';
-        g.fillRect(X - 4, Y - 4, 8, 8);
-        g.fillStyle = '#fff'; g.fillRect(X - 3, Y - 0.75, 6, 1.5);
-        if (!s.p) g.fillRect(X - 0.75, Y - 3, 1.5, 6);
+      if (S.ionen) { // ortsfestes Donator-Ion: Kreis mit Plus
+        g.globalAlpha = z ? 1 : 0.35;
+        g.strokeStyle = '#4a6fb5'; g.lineWidth = 1.6;
+        g.beginPath(); g.arc(X, Y, 7, 0, 6.3); g.stroke();
+        g.beginPath(); g.moveTo(X - 4, Y); g.lineTo(X + 4, Y); g.moveTo(X, Y - 4); g.lineTo(X, Y + 4); g.stroke();
       }
-      if (S.traeger && s.a > 0.02) {
-        g.globalAlpha = s.a;
-        const ox = 3 * Math.sin(t * s.f1 + s.ph1), oy = 3 * Math.cos(t * s.f2 + s.ph2); // thermische Bewegung
-        let cy = Y + oy;
-        // beim Wachsen der Zone werden die Träger zur Elektrode hin weggezogen
-        if (s.a < 0.98) cy += (s.p ? -1 : 1) * (1 - s.a) * 14;
-        if (s.p) { g.strokeStyle = '#e49a9a'; g.lineWidth = 1.8; g.beginPath(); g.arc(X + ox, cy, 3.2, 0, 6.3); g.stroke(); }
-        else { g.fillStyle = '#8fb0e8'; g.beginPath(); g.arc(X + ox, cy, 2.8, 0, 6.3); g.fill(); }
+      if (S.traeger && s.a > 0.02) { // freies Elektron daneben (nur in der neutralen n-Schicht)
+        g.globalAlpha = s.a * 0.8;
+        let cy = Y + 2 * Math.sin(t * s.f1 + s.ph1);
+        if (s.a < 0.98) cy += (1 - s.a) * 14; // beim Wachsen der Zone zur Plus-Elektrode weggezogen
+        g.fillStyle = '#8fb0e8'; g.beginPath(); g.arc(X + 12, cy + 8, 3.5, 0, 6.3); g.fill();
       }
     }
     g.globalAlpha = 1;
@@ -349,9 +345,9 @@
     // Feldpfeile (E zeigt von + nach −, also von der n- zur p-Seite: nach oben)
     if (S.feld && M.W > 3) {
       g.strokeStyle = '#c7a400'; g.fillStyle = '#c7a400'; g.lineWidth = 2;
-      for (let y = zo + 10; y < zu - 4; y += 22) {
-        const len = 6 + 16 * feld(y) / M.Emax;
-        for (let x = 15; x < K.breite; x += 49) pfeil(g, px(x), py(y) + len / 2, px(x), py(y) - len / 2, 6);
+      for (let y = zo + 15; y < zu - 4; y += 30) {
+        const len = 8 + 18 * feld(y) / M.Emax;
+        for (let x = 35; x < K.breite; x += 60) pfeil(g, px(x), py(y) + len / 2, px(x), py(y) - len / 2, 7);
       }
     }
 
@@ -371,8 +367,8 @@
       for (const c of ev.traeger) {
         if (c.a <= 0) continue;
         g.globalAlpha = Math.max(0, Math.min(1, c.a));
-        if (c.k === 'e') { g.fillStyle = '#0b5bff'; g.beginPath(); g.arc(px(c.x), py(c.y), 2.3, 0, 6.3); g.fill(); }
-        else { g.strokeStyle = '#e0261b'; g.lineWidth = 1.5; g.beginPath(); g.arc(px(c.x), py(c.y), 2.4, 0, 6.3); g.stroke(); }
+        if (c.k === 'e') { g.fillStyle = '#0b5bff'; g.beginPath(); g.arc(px(c.x) - 4, py(c.y), 3.2, 0, 6.3); g.fill(); }
+        else { g.strokeStyle = '#e0261b'; g.lineWidth = 2; g.beginPath(); g.arc(px(c.x) + 4, py(c.y), 3.4, 0, 6.3); g.stroke(); }
       }
       g.globalAlpha = 1;
     }
@@ -388,13 +384,13 @@
 
     // Präparat und fliegende Teilchen
     const qx = px(QX), qy = py(QY);
-    g.fillStyle = '#555'; g.fillRect(qx - 28, qy - 16, 56, 12);
-    g.fillStyle = '#8a8a8a'; g.fillRect(qx - 12, qy - 5, 24, 5);
+    g.fillStyle = '#555'; g.fillRect(qx - 95, qy - 16, 190, 12);
+    g.fillStyle = '#8a8a8a'; g.fillRect(qx - 88, qy - 5, 176, 5);
     g.fillStyle = '#333'; g.font = '13px Lato, Arial, sans-serif'; g.textAlign = 'left';
-    g.fillText('radioaktives Präparat', qx + 36, qy - 4);
+    g.fillText('radioaktives Präparat', qx + 102, qy - 4);
     for (const f of fluege) {
-      const x = QX + (f.ex - QX) * f.p, y = QY + (0 - QY) * f.p;
-      const xa = QX + (f.ex - QX) * Math.max(0, f.p - 0.15), ya = QY + (0 - QY) * Math.max(0, f.p - 0.15);
+      const x = f.ex, y = QY + (0 - QY) * f.p;
+      const xa = f.ex, ya = QY + (0 - QY) * Math.max(0, f.p - 0.15);
       g.strokeStyle = f.typ === 'alpha' ? 'rgba(232,89,12,.5)' : 'rgba(11,143,191,.5)';
       g.lineWidth = f.typ === 'alpha' ? 4 : 2;
       g.beginPath(); g.moveTo(px(xa), py(ya)); g.lineTo(px(x), py(y)); g.stroke();
@@ -407,14 +403,14 @@
     // Beschriftung links
     g.font = '13px Lato, Arial, sans-serif'; g.fillStyle = '#333'; g.textAlign = 'right';
     g.strokeStyle = '#666';
-    for (let d = 0; d <= K.D; d += 50) {
+    for (let d = 0; d <= K.D; d += 100) {
       g.beginPath(); g.moveTo(xl - 6, py(d)); g.lineTo(xl, py(d)); g.stroke();
       g.fillStyle = '#777'; g.fillText(d + ' µm', xl - 9, py(d) + 4);
     }
     g.textAlign = 'left'; g.font = 'bold 14px Lato, Arial, sans-serif';
     g.fillStyle = '#b03a3a';
     g.fillText('p⁺-Schicht', 8, yt - 8);
-    g.font = '11px Lato, Arial, sans-serif'; g.fillText('(vergrößert)', 8, yt + 5);
+    g.font = '11px Lato, Arial, sans-serif'; g.fillText('hoch dotiert,', 8, yt + 6); g.fillText('vergrößert', 8, yt + 18);
     g.font = 'bold 14px Lato, Arial, sans-serif'; g.fillStyle = '#2f5aa8';
     if (!M.voll && K.D - zu > 22) g.fillText('n-Schicht', 8, py((zu + K.D) / 2) + 5);
     else g.fillText('n-Schicht', 8, yb - 4);
@@ -432,8 +428,7 @@
     const wx = 640, yA = yt - pp - 3, yB = yb + 3;
     g.strokeStyle = '#333'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(xr, yA); g.lineTo(wx, yA); g.lineTo(wx, yA + 120 - 10); g.stroke();
-    g.beginPath(); g.moveTo(wx, yA + 120 + 10); g.lineTo(wx, yA + 280); g.stroke();
-    g.beginPath(); g.moveTo(wx, yA + 340); g.lineTo(wx, yB); g.lineTo(xr, yB); g.stroke();
+    g.beginPath(); g.moveTo(wx, yA + 120 + 10); g.lineTo(wx, yB); g.lineTo(xr, yB); g.stroke();
     // Batterie: langer Strich = Pluspol
     const sperr = S.polung === 'sperr';
     const yb1 = yA + 110, yb2 = yA + 130;
@@ -445,20 +440,14 @@
     g.fillText(sperr ? '−' : '+', wx + 24, yb1 + 5); g.fillText(sperr ? '+' : '−', wx + 24, yb2 + 8);
     g.fillStyle = '#333'; g.font = '13px Lato, Arial, sans-serif';
     g.fillText('U = ' + (sperr ? zahl(S.U, 0) : zahl(S.U, 2)) + ' V', wx + 40, yb1 + 14);
-    // Widerstand
-    g.lineWidth = 2; g.strokeStyle = '#333';
-    g.strokeRect(wx - 8, yA + 280, 16, 60);
-    g.fillText('R', wx + 14, yA + 314);
-    // Kondensator und Verstärker
+    // Abgriff zum Verstärker
     const ky = yA + 262;
-    g.beginPath(); g.arc(wx, ky, 3, 0, 6.3); g.fillStyle = '#333'; g.fill();
-    g.beginPath(); g.moveTo(wx, ky); g.lineTo(wx + 22, ky); g.moveTo(wx + 22, ky - 10); g.lineTo(wx + 22, ky + 10);
-    g.moveTo(wx + 28, ky - 10); g.lineTo(wx + 28, ky + 10); g.moveTo(wx + 28, ky); g.lineTo(wx + 40, ky); g.stroke();
-    g.beginPath(); g.moveTo(wx + 40, ky - 18); g.lineTo(wx + 40, ky + 18); g.lineTo(wx + 72, ky); g.closePath();
-    g.fillStyle = '#fff'; g.fill(); g.stroke();
-    g.fillStyle = '#333'; g.font = '11px Lato, Arial, sans-serif';
-    g.fillText('Ver-', wx + 30, ky + 34); g.fillText('stärker', wx + 30, ky + 46);
-    g.fillText('→ Oszi', wx + 74, ky + 4);
+    g.lineWidth = 2; g.strokeStyle = '#333'; g.fillStyle = '#333';
+    g.beginPath(); g.arc(wx, ky, 3, 0, 6.3); g.fill();
+    g.beginPath(); g.moveTo(wx, ky); g.lineTo(wx + 20, ky); g.stroke();
+    g.fillStyle = '#fff'; g.fillRect(wx + 20, ky - 14, 76, 28); g.strokeRect(wx + 20, ky - 14, 76, 28);
+    g.fillStyle = '#333'; g.font = '11px Lato, Arial, sans-serif'; g.textAlign = 'center';
+    g.fillText('Verstärker', wx + 58, ky - 1); g.fillText('→ Oszi', wx + 58, ky + 11); g.textAlign = 'left';
     // Strommessung
     g.font = '12px Lato, Arial, sans-serif';
     g.fillText('I = ' + stromText(Math.abs(M.I)), wx + 14, yA + 60);
@@ -570,7 +559,7 @@
         ? 'Der Detektor ist voll verarmt: Das ganze Volumen ist empfindlich.'
         : (M.W < K.alphaR
           ? 'Die Zone ist dünner als die Reichweite der α-Teilchen (28 µm). Ein Teil ihrer Ladung geht verloren.'
-          : 'Sperrrichtung: Die Raumladungszone wächst mit √U in die n-Schicht hinein.');
+          : 'Sperrrichtung: Die Raumladungszone wächst mit √U. Weil die p⁺-Schicht sehr viel stärker dotiert ist, wächst sie fast nur in die n-Schicht.');
     }
   }
   function zeigePuls() {

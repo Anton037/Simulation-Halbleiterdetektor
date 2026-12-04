@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 <div class="app" id="app">
@@ -121,10 +121,10 @@
       <div class="legende">
         <span><i class="ion-d"></i>Donator-Ion (+, ortsfest)</span>
         <span><i class="ion-a"></i>Akzeptor-Ion (−, ortsfest)</span>
-        <span><i class="loch"></i>Loch (+)</span>
-        <span><i class="elek"></i>Elektron (−)</span>
-        <span><i class="loch neu"></i><i class="elek neu"></i>vom Teilchen erzeugt</span>
+        <span><i class="elek"></i>Elektron</span>
+        <span><i class="loch"></i>Loch</span>
         <span><i class="pfeil"></i>Feld</span>
+        <span class="leise">kräftige Farben: vom Teilchen erzeugt</span>
       </div>
     </section>
 
@@ -215,7 +215,11 @@
       <h3>Vereinfachungen der Simulation</h3>
       <ul>
         <li>Die p⁺-Schicht ist stark vergrößert gezeichnet (real unter 1 µm). Der Energieverlust darin (Totschicht) wird vernachlässigt.</li>
-        <li>Ein gezeichneter Punkt steht für viele Ladungsträger: bei α etwa 9500 Paare, bei β⁻ etwa 500 Paare.</li>
+        <li>Ein gezeichneter Punkt steht für viele Ladungsträger: bei α etwa 25 000 Paare, bei β⁻ etwa 1500 Paare. Auch die Ionen sind nur als grobes Raster gezeichnet (real etwa 10⁶ Donator-Ionen pro (100 µm)³).</li>
+        <li>Elektron und Loch eines Paares sind leicht nebeneinander gezeichnet, damit man beide sieht. Real entstehen sie am selben Ort.</li>
+        <li>Die Teilchen treffen senkrecht auf (kollimierte Quelle). Die Vielfachstreuung der β⁻-Teilchen ist weggelassen, ihre Spur ist gerade. Real ist sie leicht geknickt.</li>
+        <li>Die seitliche Diffusion der driftenden Ladungsträger (wenige µm) ist weggelassen, sie driften genau senkrecht.</li>
+        <li>In der p⁺-Schicht sind nur die Löcher und die freigelegten Akzeptor-Ionen am Rand zur Raumladungszone gezeichnet.</li>
         <li>Die Lebensdauer der Ladungsträger in der neutralen Schicht ist stark verkürzt (25 ns). Die Bewegung wird in Zeitlupe gezeigt, real dauert die Sammlung nur wenige Nanosekunden.</li>
         <li>Energieverluste vor dem Detektor (Luft, Eintrittsfenster), Rückstreuung und γ-Strahlung werden nicht berücksichtigt.</li>
       </ul>
@@ -241,7 +245,7 @@
   </div>
 </dialog>
 
-<script src="js/simulation.js?v=5"></script>
+<script src="js/simulation.js?v=6"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
   onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>

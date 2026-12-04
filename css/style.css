@@ -217,10 +217,10 @@ canvas { display: block; width: 100%; height: auto; }
 }
 .legende i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; }
 .legende i.kursiv { display: inline; width: auto; height: auto; margin: 0; font-style: italic; }
-.legende .ion-a { background: #c98585; }
-.legende .ion-d { background: #7f9fd3; }
-.legende .loch { border: 2px solid #e49a9a; border-radius: 50%; }
-.legende .elek { background: #8fb0e8; border-radius: 50%; }
+.legende .ion-a { background: #c05a5a; height: 5px; vertical-align: 2px; }
+.legende .ion-d { border: 1.6px solid #4a6fb5; border-radius: 50%; width: 13px; height: 13px; }
+.legende .loch { border: 2px solid #e0261b; border-radius: 50%; }
+.legende .elek { background: #0b5bff; border-radius: 50%; }
 .legende .loch.neu { border-color: #e0261b; }
 .legende .elek.neu { background: #0b5bff; }
 .legende .pfeil { width: 16px; height: 3px; background: #c7a400; vertical-align: 3px; }
@@ -291,3 +291,4 @@ canvas { display: block; width: 100%; height: auto; }
 .schritte li.aktiv::before { background: var(--orange); }
 .schritte li.erledigt::before { background: var(--gruen); content: "✓"; }
 @media (max-width: 760px) { .schritte { grid-template-columns: 1fr; } }
+.legende .leise { font-style: italic; }

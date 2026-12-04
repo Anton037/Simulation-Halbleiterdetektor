@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halbleiterdetektor – Präsentation</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+  :root { --buehne: #141d2b; --rot: #db2828; --orange: #e8590c; --blau: #0b8fbf; --gelb: #c99a00; --text: #1f2733; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--buehne); font-family: Lato, Arial, sans-serif; color: var(--text); overflow: hidden; }
+  .folie {
+    position: absolute; inset: 2.5vh 2.5vw 7vh; background: #fff; border-radius: 4px;
+    display: none; padding: 4.5vh 4vw; box-shadow: 0 10px 40px rgba(0,0,0,.4);
+  }
+  .folie.aktiv { display: flex; flex-direction: column; }
+  .folie h2 { margin: 0 0 2.5vh; font-size: clamp(22px, 3.4vw, 46px); font-weight: 900; }
+  .folie h2 small { display: block; font-size: .45em; font-weight: 700; color: var(--orange); letter-spacing: .08em; text-transform: uppercase; margin-bottom: .6vh; }
+  .zwei { flex: 1; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 3vw; min-height: 0; align-items: start; }
+  .text { font-size: clamp(15px, 1.5vw, 24px); line-height: 1.5; }
+  .text ul { margin: 0; padding-left: 1.1em; }
+  .text li { margin-bottom: 1.6vh; }
+  .text b { color: #000; }
+  .sim { display: flex; flex-direction: column; gap: 1.2vh; min-height: 0; }
+  .sim iframe { width: 100%; aspect-ratio: 920 / 650; border: 1px solid #dde2e8; border-radius: 3px; background: #fff; }
+  .steuer { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: clamp(13px, 1.1vw, 17px); }
+  .steuer button { border: 0; border-radius: 4px; padding: .55em 1.1em; font: 700 1em Lato, Arial; color: #fff; cursor: pointer; }
+  .steuer .a { background: var(--orange); } .steuer .b { background: var(--blau); } .steuer .u { background: #5a6576; }
+  .steuer input[type=range] { width: 220px; accent-color: var(--rot); }
+  .formel { background: #f6f8fb; border-left: 4px solid var(--gelb); padding: .3em 1em; margin: 1.5vh 0; }
+  .titel { justify-content: center; align-items: flex-start; background: linear-gradient(135deg, #fff 55%, #fff4ea); }
+  .titel h1 { font-size: clamp(30px, 5vw, 72px); margin: 0; font-weight: 900; line-height: 1.1; }
+  .titel p { font-size: clamp(16px, 1.8vw, 28px); color: #555; margin: 2vh 0 0; }
+  .titel .streifen { width: 14vw; height: 8px; background: linear-gradient(90deg, var(--rot), var(--orange)); margin: 3vh 0; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1vh; }
+  td, th { padding: .45em .6em; border-bottom: 1px solid #e3e6ea; text-align: left; }
+  th { color: #555; font-weight: 700; }
+  td.a { color: var(--orange); font-weight: 700; } td.b { color: var(--blau); font-weight: 700; }
+  .fazit { font-size: clamp(16px, 1.8vw, 28px); line-height: 1.6; }
+  .fazit li { margin-bottom: 2vh; }
+  nav.leiste {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 7vh; display: flex; align-items: center; justify-content: center; gap: 18px;
+    color: #aab4c3; font-size: 14px;
+  }
+  nav.leiste button { background: none; border: 1px solid #44516a; color: #dfe5ee; border-radius: 4px; padding: 6px 14px; cursor: pointer; font: inherit; }
+  nav.leiste a { color: #8fb3e0; }
+  .punkte { display: flex; gap: 6px; }
+  .punkte i { width: 9px; height: 9px; border-radius: 50%; background: #44516a; }
+  .punkte i.an { background: var(--orange); }
+  @media (max-width: 900px) { .zwei { grid-template-columns: 1fr; overflow-y: auto; } }
+</style>
+</head>
+<body>
+
+<section class="folie titel aktiv">
+  <h1>Der Halbleiterdetektor</h1>
+  <div class="streifen"></div>
+  <p>Wie eine Diode in Sperrrichtung α- und β⁻-Strahlung nachweist</p>
+  <p style="font-size: clamp(13px,1.2vw,18px); margin-top: 6vh">Physik-LK · weiter mit → oder Leertaste</p>
+</section>
+
+<section class="folie">
+  <h2><small>1 · Aufbau</small>Die Diode und ihre Sperrschicht</h2>
+  <div class="zwei">
+    <div class="text">
+      <ul>
+        <li>Dünne, <b>stark dotierte p-Schicht</b> (p⁺) auf schwach dotiertem <b>n-Silizium</b></li>
+        <li>n-Schicht: freie <b>Elektronen</b> und ortsfeste ⊕-Ionen<br>p-Schicht: freie <b>Löcher</b> und ortsfeste ⊖-Ionen</li>
+        <li>Am Übergang rekombinieren Elektronen und Löcher. Es bleibt die <b>Sperrschicht</b>: keine freien Ladungsträger, nur Ionen und ein <b>elektrisches Feld</b></li>
+      </ul>
+    </div>
+    <div class="sim">
+      <iframe data-src="index.html?eingebettet&U=0" title="Simulation"></iframe>
+    </div>
+  </div>
+</section>
+
+<section class="folie">
+  <h2><small>2 · Sperrspannung</small>Mehr Spannung, breitere Sperrschicht</h2>
+  <div class="zwei">
+    <div class="text">
+      <ul>
+        <li><b>Minuspol an p</b>, <b>Pluspol an n</b></li>
+        <li>Die Spannung zieht die freien Elektronen zum Pluspol und die Löcher zum Minuspol</li>
+        <li>Zurück bleiben ortsfeste Ionen: Die Sperrschicht wächst, fast nur in die schwach dotierte n-Schicht</li>
+      </ul>
+      <div class="formel">$$W=\sqrt{\frac{2\,\varepsilon_r\varepsilon_0\,(U_D+U)}{e\,N_D}}\;\sim\;\sqrt{U}$$</div>
+      <p style="margin:0">Ab etwa 104 V ist der ganze Detektor (300 µm) Sperrschicht.</p>
+    </div>
+    <div class="sim">
+      <iframe data-src="index.html?eingebettet&U=0" title="Simulation"></iframe>
+      <div class="steuer">
+        <span>Sperrspannung</span>
+        <input type="range" min="0" max="150" value="0" data-u>
+        <b data-uwert>0 V</b>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="folie">
+  <h2><small>3 · Nachweis</small>Vom Teilchen zum Spannungsimpuls</h2>
+  <div class="zwei">
+    <div class="text">
+      <ul>
+        <li><b>Ionisation:</b> Das Teilchen erzeugt Elektron-Loch-Paare, im Mittel <b>3,6 eV</b> pro Paar</li>
+        <li><b>Trennung:</b> Das Feld der Sperrschicht zieht Elektronen zum Pluspol und Löcher zum Minuspol</li>
+        <li><b>Signal:</b> Die wandernden Ladungen erzeugen einen Impuls. Seine Höhe ist <b>proportional zur Energie</b>: \(Q = \frac{E}{3{,}6\,\text{eV}}\cdot e\)</li>
+      </ul>
+    </div>
+    <div class="sim">
+      <iframe data-src="index.html?eingebettet&U=120" title="Simulation"></iframe>
+      <div class="steuer"><button class="a" data-schuss="alpha">α-Teilchen schießen</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="folie">
+  <h2><small>4 · Vergleich</small>α- und β⁻-Teilchen</h2>
+  <div class="zwei">
+    <div class="text">
+      <table>
+        <tr><th></th><th>α</th><th>β⁻</th></tr>
+        <tr><td>Teilchen</td><td class="a">He-Kern, 2e</td><td class="b">Elektron, −e</td></tr>
+        <tr><td>Reichweite in Si</td><td class="a">≈ 28 µm</td><td class="b">fliegt durch</td></tr>
+        <tr><td>Ionisation</td><td class="a">sehr dicht</td><td class="b">schwach</td></tr>
+        <tr><td>Impulshöhe</td><td class="a">5,5 MeV (ganz)</td><td class="b">≈ 0,1 MeV (Teil)</td></tr>
+      </table>
+      <p>Das α-Teilchen bleibt stecken und gibt seine <b>ganze Energie</b> ab. Das β⁻-Teilchen gibt nur einen <b>kleinen Teil</b> ab. So unterscheidet der Detektor die Strahlungsarten.</p>
+    </div>
+    <div class="sim">
+      <iframe data-src="index.html?eingebettet&U=120" title="Simulation"></iframe>
+      <div class="steuer">
+        <button class="a" data-schuss="alpha">α-Teilchen</button>
+        <button class="b" data-schuss="beta">β⁻-Teilchen</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="folie">
+  <h2><small>5 · Gegenprobe</small>Warum nur in Sperrrichtung?</h2>
+  <div class="zwei">
+    <div class="text">
+      <ul>
+        <li>In <b>Durchlassrichtung</b> verschwindet die Sperrschicht</li>
+        <li>Es fließt ein großer Strom (mA). Das Signal eines Teilchens (fC) geht darin unter</li>
+        <li>Ohne Feld werden die Paare nicht getrennt, sie rekombinieren: <b>kein Impuls</b></li>
+      </ul>
+    </div>
+    <div class="sim">
+      <iframe data-src="index.html?eingebettet&polung=durch&U=0.7" title="Simulation"></iframe>
+      <div class="steuer"><button class="a" data-schuss="alpha">α-Teilchen schießen</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="folie">
+  <h2><small>Fazit</small>Der Halbleiterdetektor in drei Sätzen</h2>
+  <ol class="fazit">
+    <li>Eine Diode in <b>Sperrrichtung</b> hat eine Sperrschicht ohne freie Ladungsträger, aber mit elektrischem Feld. Sie wächst mit \(\sqrt{U}\).</li>
+    <li>Ein Teilchen erzeugt dort <b>Elektron-Loch-Paare</b>, das Feld trennt sie, und es entsteht ein Impuls <b>proportional zur Energie</b>.</li>
+    <li>α-Teilchen geben ihre ganze Energie ab (großer Impuls), β⁻-Teilchen nur einen Teil (kleiner Impuls).</li>
+  </ol>
+</section>
+
+<nav class="leiste">
+  <button id="zurueck" aria-label="Vorherige Folie">←</button>
+  <div class="punkte" id="punkte"></div>
+  <button id="weiter" aria-label="Nächste Folie">→</button>
+  <a href="index.html">Simulation öffnen</a>
+</nav>
+
+<script>
+(() => {
+  const folien = [...document.querySelectorAll('.folie')];
+  const punkte = document.getElementById('punkte');
+  folien.forEach(() => punkte.appendChild(document.createElement('i')));
+  let n = 0;
+  function zeige(i) {
+    n = Math.max(0, Math.min(folien.length - 1, i));
+    folien.forEach((f, k) => {
+      f.classList.toggle('aktiv', k === n);
+      // Simulation beim Aufrufen der Folie frisch laden (Startzustand des Schritts)
+      f.querySelectorAll('iframe').forEach(fr => { fr.src = k === n ? fr.dataset.src : 'about:blank'; });
+      const r = f.querySelector('[data-u]'); if (r) { r.value = 0; f.querySelector('[data-uwert]').textContent = '0 V'; }
+    });
+    [...punkte.children].forEach((p, k) => p.classList.toggle('an', k === n));
+  }
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); zeige(n + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); zeige(n - 1); }
+  });
+  document.getElementById('weiter').onclick = () => zeige(n + 1);
+  document.getElementById('zurueck').onclick = () => zeige(n - 1);
+  document.querySelectorAll('[data-schuss]').forEach(b => b.onclick = () =>
+    b.closest('.folie').querySelector('iframe').contentWindow.postMessage({ schuss: b.dataset.schuss }, '*'));
+  document.querySelectorAll('[data-u]').forEach(r => r.oninput = () => {
+    r.closest('.folie').querySelector('[data-uwert]').textContent = r.value + ' V';
+    r.closest('.folie').querySelector('iframe').contentWindow.postMessage({ U: +r.value }, '*');
+  });
+  zeige(0);
+})();
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
+</body>
+</html>

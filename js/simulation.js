@@ -1,656 +1,106 @@
-/* Halbleiterdetektor – Simulation
- * Modell: p⁺n-Detektor wie in der Praxis: sehr dünne, hoch dotierte p⁺-Schicht (Eintrittsfenster) oben
- * auf 300 µm schwach dotiertem n-Silizium. Die Raumladungszone wächst vom Übergang (y = 0) nach unten in die n-Schicht.
- * Längen in µm, Zeiten in ns, Spannungen in V, Energien in keV.
+/* Halbleiterdetektor – einfache Ansicht
+ * p⁺n-Silizium-Detektor, 300 µm dick. Die Sperrschicht (Raumladungszone) beginnt am Übergang (y = 0)
+ * und wächst mit W = √(2 ε (U_D + U) / (e N_D)) in die schwach dotierte n-Schicht.
+ * Längen in µm, Energien in keV. Bewegungen in Zeitlupe.
  */
 (() => {
   'use strict';
 
-  // ---------------- Physikalische Konstanten ----------------
+  // ---------- Physik ----------
   const K = {
-    e: 1.602e-19,          // Elementarladung in C
-    eps: 11.7 * 8.854e-12, // Permittivität von Silizium in F/m
-    N: 1.5e18,             // Donatordichte N_D der n-Schicht in m^-3 (1,5·10^12 cm^-3); N_A der p⁺-Schicht ≫ N_D
-    D: 300,                // Detektordicke in µm
-    Ubi: 0.6,              // Diffusionsspannung in V
-    Epaar: 3.6,            // Energie pro Elektron-Loch-Paar in eV
-    mu_e: 0.135, mu_h: 0.048,      // Beweglichkeiten in m²/(V s)
-    vsat_e: 1.0e5, vsat_h: 0.8e5,  // Sättigungsgeschwindigkeiten in m/s
-    Dn: 3.5, Dp: 1.24,     // Diffusionskonstanten in µm²/ns
-    tau: 25,               // (verkürzte) Lebensdauer in der neutralen Schicht in ns
-    Is: 1e-12, UT: 0.02585,// Sättigungsstrom, Temperaturspannung
-    alphaE: 5486,          // keV (Am-241)
-    alphaR: 28,            // Reichweite in Si in µm
-    breite: 280            // dargestellte Breite in µm
+    e: 1.602e-19, eps: 11.7 * 8.854e-12,
+    ND: 1.5e18,          // Donatordichte der n-Schicht in m^-3 (1,5·10^12 cm^-3)
+    D: 300,              // Dicke in µm
+    UD: 0.6,             // Diffusionsspannung in V
+    alphaE: 5486, alphaR: 28,   // α (Am-241): Energie in keV, Reichweite in Si in µm
+    betaDEdx: 0.39       // β⁻ (MIP): mittlerer Energieverlust in keV/µm (≈ 108 Paare/µm · 3,6 eV)
   };
-  // Spannung (inkl. U_D), ab der der Detektor voll verarmt ist
-  const Ufd = K.e * K.N * Math.pow(K.D * 1e-6, 2) / (2 * K.eps);
+  const Uvoll = K.e * K.ND * Math.pow(K.D * 1e-6, 2) / (2 * K.eps) - K.UD; // ≈ 104 V
+  const S = { polung: 'sperr', U: 50 };
 
-  // ---------------- Zustand ----------------
-  const S = {
-    polung: 'sperr', U: 120, zeitlupe: 6,
-    feld: true, ionen: true, traeger: true, pause: false,
-    auto: false, autoTyp: 'alpha', rate: 1, autoAkku: 0,
-    schwelle: 20, bereich: 'auto'
-  };
-  let M = modell();
-  const fluege = [], ereignisse = [], blitze = [], strom = [];
-  const spektrum = [];
-  let zaehler = 0, teilchen = 0, letztes = null, lauf = 0; // lauf: erhöht sich bei „Löschen“
-  let tReal = 0;
+  function breite() { // Sperrschichtbreite in µm
+    const Ut = S.polung === 'sperr' ? K.UD + S.U : Math.max(K.UD - S.U, 0);
+    return Math.min(K.D, Math.sqrt(2 * K.eps * Ut / (K.e * K.ND)) * 1e6);
+  }
+  function feld(y, W) { // relative Feldstärke 0…1 (Maximum am Übergang, linear abfallend)
+    if (W >= K.D) return 0.5 + 0.5 * (1 - y / K.D);
+    return y < W ? 1 - y / W : 0;
+  }
+  let W = breite();
 
-  // ---------------- Hilfsfunktionen ----------------
-  function gauss() {
-    let u = 0, v = 0;
-    while (u === 0) u = Math.random();
-    while (v === 0) v = Math.random();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  // ---------- Zeichenfläche ----------
+  const cv = document.getElementById('bild');
+  const CW = 920, CH = 560;
+  const r = window.devicePixelRatio || 1;
+  cv.width = CW * r; cv.height = CH * r;
+  const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0);
+  const X0 = 170, BR = 420, PP = 44, Y0 = 134, SK = 1.2; // Detektor: links, Breite, p⁺-Höhe, Oberkante n, px pro µm
+  const py = y => Y0 + y * SK;
+  const XM = X0 + BR / 2;
+
+  // Donator-Ionen (n-Schicht) mit je einem freien Elektron
+  const donor = [];
+  for (let j = 0; j < 10; j++) for (let i = 0; i < 6; i++) {
+    const y0 = 15 + 30 * j;
+    donor.push({ x: X0 + 35 + 70 * i, y0, ey: y0, ea: 1 });
   }
-  const energie = kev => kev >= 1000 ? zahl(kev / 1000, 2) + ' MeV' : zahl(kev, 0) + ' keV';
-  const zahl = (x, d = 1) => x.toLocaleString('de-DE', { maximumFractionDigits: d, minimumFractionDigits: d });
-  const hoch = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
-  function sci(x, d = 2) {
-    if (x === 0) return '0';
-    const ex = Math.floor(Math.log10(Math.abs(x)));
-    if (ex >= -2 && ex <= 3) return zahl(x, ex >= 2 ? 0 : d);
-    const m = x / Math.pow(10, ex);
-    return zahl(m, d) + '·10' + String(ex).split('').map(c => hoch[c]).join('');
-  }
-  function stromText(I) {
-    const a = Math.abs(I);
-    const einh = [[1, 'A'], [1e-3, 'mA'], [1e-6, 'µA'], [1e-9, 'nA'], [1e-12, 'pA']];
-    for (const [f, n] of einh) if (a >= f) return zahl(I / f, a / f < 10 ? 2 : 1) + ' ' + n;
-    return zahl(I / 1e-12, 2) + ' pA';
+  // Akzeptor-Ionen (p⁺-Schicht, viel dichter) mit je einem Loch; Verarmung beginnt an der Grenze zur n-Schicht
+  const akz = [];
+  for (let j = 2; j >= 0; j--) for (let i = 0; i < 20; i++) {
+    akz.push({ x: X0 + 8 + 21 * i, y: Y0 - PP + 8 + 14 * j, hoff: 0, ha: 1 });
   }
 
-  // ---------------- Modell des pn-Übergangs ----------------
-  function modell() {
-    const Utot = S.polung === 'sperr' ? K.Ubi + S.U : Math.max(K.Ubi - S.U, 0.01);
-    const Wcalc = Math.sqrt(2 * K.eps * Utot / (K.e * K.N)) * 1e6; // µm, p⁺n: W = √(2ε(U_D+U)/(e N_D))
-    const voll = Wcalc >= K.D;
-    const W = voll ? K.D : Wcalc;
-    const oben = 0, unten = W; // Zone beginnt direkt am Übergang unter der p⁺-Schicht
-    const Emax = voll ? 2 * Ufd / K.D + (Utot - Ufd) / K.D : 2 * Utot / W; // V/µm, am Übergang (y = 0)
-    const I = S.polung === 'sperr'
-      ? -1e-9 * (0.2 + W / K.D)                  // Sperrstrom (Erzeugung im Volumen)
-      : K.Is * (Math.exp(S.U / K.UT) - 1);       // Shockley-Gleichung
-    const sigma = Math.sqrt(2.5 * 2.5 + Math.pow(5e4 * Math.sqrt(Math.abs(I)), 2)); // Rauschen in keV
-    return { Utot, W, voll, oben, unten, Emax, I, sigma };
-  }
-  function feld(y) { // Betrag der Feldstärke in V/µm, Richtung: von n (unten) nach p⁺ (oben)
-    // linear abfallend (konstante Raumladung der Donator-Ionen), Maximum am Übergang
-    if (!M.voll) return y >= 0 && y < M.W ? M.Emax * (1 - y / M.W) : 0;
-    return 2 * Ufd / K.D * (1 - y / K.D) + (M.Utot - Ufd) / K.D;
-  }
-  function geschw(E, mu, vsat) { // µm/ns
-    const v = mu * E * 1e6;
-    return v / (1 + v / vsat) / 1000;
-  }
-  const inZone = y => M.voll || y <= M.unten;
+  // ---------- Teilchen und Paare ----------
+  let flug = null, ev = null;
+  const pulse = [];
+  const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283 * v); };
 
-  // ---------------- Zeichenfläche ----------------
-  const cv = document.getElementById('detektor');
-  const ctx = cv.getContext('2d');
-  const CW = 760, CH = 660;
-  const X0 = 150, Y0 = 172, SK = 1.45; // Pixel pro µm
-  const px = x => X0 + x * SK, py = y => Y0 + y * SK;
-  const QX = K.breite / 2, QY = -95; // Präparat
-  function hidpi(c, w, h) {
-    const r = window.devicePixelRatio || 1;
-    c.width = w * r; c.height = h * r;
-    const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0);
-    return g;
-  }
-  hidpi(cv, CW, CH);
-  const oszi = document.getElementById('oszi');
-  const octx = hidpi(oszi, 560, 240);
-  const spk = document.getElementById('spektrum');
-  const sctx = hidpi(spk, 560, 240);
-
-  // Gitter aus Dotieratomen: jedes hat ein ortsfestes Ion und (außerhalb der Zone) einen freien Ladungsträger
-  const gitter = [];
-  for (let y = 15; y < K.D; y += 30) for (let x = 20; x < K.breite; x += 30) {
-    gitter.push({ x, y, p: false, a: 1, ph1: Math.random() * 6.3, ph2: Math.random() * 6.3,
-      f1: 0.6 + Math.random(), f2: 0.6 + Math.random() });
-  }
-
-  // ---------------- Teilchen ----------------
   function schiesse(typ) {
-    const ex = QX + (Math.random() - 0.5) * 120;
-    fluege.push({ typ, ex, p: 0, lauf });
-    teilchen++;
+    if (flug || (ev && !ev.fertig)) return;
+    flug = { typ, x: XM + (Math.random() - 0.5) * 160, p: 0 };
   }
-
-  function paar(ev, x, y, w) {
-    if (y < 0 || y > K.D) return;
-    ev.traeger.push({ x, y, k: 'e', w, st: 'live', a: 1 });
-    ev.traeger.push({ x, y, k: 'h', w, st: 'live', a: 1 });
-  }
-
-  function erzeugeEreignis(f) {
-    const dir = { x: 0, y: 1 }; // Spur im Detektor senkrecht (Teilchen trifft senkrecht auf)
-    const ev = { typ: f.typ, lauf: f.lauf, t: 0, Q: 0, qbin: new Float32Array(700), rausch: new Float32Array(700),
-      traeger: [], spur: [], spurP: 0, alter: 0, fertig: false, Nerz: 0, sigma: M.sigma, Emess: null };
-    for (let i = 0; i < ev.rausch.length; i++) ev.rausch[i] = gauss();
+  function trifft(f) {
+    const paare = [];
+    let Edep = 0;
     if (f.typ === 'alpha') {
-      const R = K.alphaR, n = 60, w = K.alphaE * 1000 / K.Epaar / n;
-      ev.spur = [{ x: f.ex, y: 0 }, { x: f.ex + dir.x * R, y: dir.y * R }];
-      for (let i = 0; i < n; i++) {
-        // Energieverlust nach Geiger: Restenergie ~ (Restreichweite)^(2/3) => Bragg-Peak am Ende
-        const u = (i + Math.random()) / n;
-        const s = R * (1 - Math.pow(1 - u, 1.5));
-        paar(ev, f.ex + gauss() * 0.8, dir.y * s, w);
+      const n = 8, w = K.alphaE / n;
+      for (let i = 0; i < n; i++) { // dichter am Ende der Spur (Bragg-Peak)
+        const u = (i + 0.5) / n, y = K.alphaR * (1 - Math.pow(1 - u, 1.5));
+        paare.push(paar(f.x + (i % 2 ? 5 : -5), y, w));
       }
-      ev.Nerz = n * w;
+      Edep = K.alphaE;
     } else {
-      const w = 1500, L = 8;
-      let x = f.ex, y = 0, ang = Math.atan2(dir.x, dir.y);
-      ev.spur.push({ x, y });
-      // Landau-Fluktuation des Energieverlusts, einmal pro Teilchen gewürfelt (Moyal-Näherung):
-      // λ = −ln(Z²) mit Z normalverteilt; wahrscheinlichster Wert 76 Paare/µm (≈ 82 keV für 300 µm),
-      // Halbwertsbreite ≈ 30 %, langer Ausläufer zu hohen Energien (seltene harte Stöße)
-      const z = gauss(), lam = Math.min(20, -Math.log(z * z + 1e-12));
-      const proUm = 76 * (1 + 0.09 * lam);
-      while (y < K.D && x > 0 && x < K.breite && ev.spur.length < 200) {
-        // Vielfachstreuung zur besseren Übersicht weggelassen: gerade Spur
-        if (Math.cos(ang) < 0.2) ang = Math.sign(ang) * Math.acos(0.2);
-        let nx = x + Math.sin(ang) * L, ny = y + Math.cos(ang) * L, fr = 1;
-        if (ny > K.D) { fr = (K.D - y) / (ny - y); nx = x + (nx - x) * fr; ny = K.D; }
-        if (nx < 0 || nx > K.breite) { const rand = nx < 0 ? 0 : K.breite; const f2 = (rand - x) / (nx - x); fr *= f2; nx = rand; ny = y + (ny - y) * f2; }
-        const paare = proUm * (0.9 + 0.2 * Math.random()) * L * fr;
-        ev.Nerz += paare;
-        let nd = paare / w;
-        nd = Math.floor(nd) + (Math.random() < nd % 1 ? 1 : 0);
-        for (let i = 0; i < nd; i++) {
-          const t = Math.random();
-          paar(ev, x + (nx - x) * t + gauss() * 0.8, y + (ny - y) * t, w);
-        }
-        x = nx; y = ny;
-        ev.spur.push({ x, y });
+      for (let y = 20; y < K.D; y += 40) {
+        const w = K.betaDEdx * 40 * (0.75 + 0.6 * -Math.log(Math.random() + 1e-9) * 0.5);
+        paare.push(paar(f.x, y, w)); Edep += w;
       }
-      // Gewichte so anpassen, dass die gezeichneten Punkte genau die erzeugte Ladung tragen
-      if (ev.traeger.length) { const f = ev.Nerz / (ev.traeger.length / 2 * w); for (const c of ev.traeger) c.w *= f; }
-      ev.austritt = { x: x + Math.sin(ang) * 70, y: y + Math.cos(ang) * 70 };
     }
-    ereignisse.push(ev);
-    letztes = ev;
+    ev = { typ: f.typ, x: f.x, paare, Edep, Q: 0, t: 0, fertig: false, Wsammel: W };
+  }
+  function paar(x, y, w) {
+    return { x, y, ye: y, yh: y, w, imFeld: y < W, ea: 1, ha: 1, eFertig: false, hFertig: false, t: 0 };
   }
 
-  function schritt(ev, dt) {
-    const bin = Math.min(ev.qbin.length - 1, Math.floor(ev.t / 0.1));
-    let lebend = 0;
-    for (const c of ev.traeger) {
-      if (c.st !== 'live') continue;
-      if (inZone(c.y)) {
-        // Drift im Feld: Elektronen nach unten (n-Seite, +), Löcher nach oben (p-Seite, −)
-        const E = Math.max(feld(c.y), 0.08 * M.Emax);
-        let weg;
-        if (c.k === 'e') {
-          const v = geschw(E, K.mu_e, K.vsat_e), grenze = M.voll ? K.D : M.unten;
-          weg = Math.min(v * dt, grenze - c.y); c.y += weg;
-          if (c.y >= grenze - 1e-9) c.st = 'gesammelt';
-        } else {
-          const v = geschw(E, K.mu_h, K.vsat_h), grenze = 0; // Löcher erreichen die p⁺-Schicht
-          weg = Math.min(v * dt, c.y - grenze); c.y -= weg;
-          if (c.y <= grenze + 1e-9) c.st = 'gesammelt';
-        }
-        // Influenz (Satz von Ramo): dq = q · Weg / Breite der Zone
-        const dq = c.w * Math.max(weg, 0) / M.W;
-        ev.Q += dq; ev.qbin[bin] += dq;
-      } else {
-        // neutrale n-Schicht: Elektronen sind Majoritätsträger, Löcher Minoritätsträger
-        const majoritaet = c.k === 'e';
-        if (majoritaet) { c.st = 'aufgenommen'; continue; }
-        // Minoritätsträger: Diffusion (Zufallsbewegung) und Rekombination
-        const s = Math.sqrt(2 * (c.k === 'e' ? K.Dn : K.Dp) * dt);
-        c.x += gauss() * s; c.y += gauss() * s;
-        if (c.y < 0) c.y = -c.y;
-        if (c.y > K.D) c.y = 2 * K.D - c.y;
-        if (Math.random() < dt / K.tau) {
-          c.st = 'rekombiniert';
-          if (blitze.length < 300) blitze.push({ x: c.x, y: c.y, a: 1 });
-        }
-      }
-      if (c.x < 0) c.x = -c.x; else if (c.x > K.breite) c.x = 2 * K.breite - c.x;
-      if (c.st === 'live') lebend++;
-    }
-    ev.t += dt;
-    if (lebend === 0 || ev.t > 70) abschliessen(ev);
-  }
-
-  function abschliessen(ev) {
-    for (const c of ev.traeger) if (c.st === 'live') c.st = 'rekombiniert';
-    ev.fertig = true;
-    ev.Emess = Math.max(0, ev.Q * K.Epaar / 1000 + gauss() * ev.sigma);
-    if (ev.lauf !== lauf) return; // vor dem Löschen geschossen
-    spektrum.push({ E: ev.Emess, typ: ev.typ });
-    if (ev.Emess > S.schwelle) zaehler++;
-    zeigeZaehler();
-  }
-
-  // ---------------- Aktualisierung ----------------
-  function update(dt) {
-    M = modell();
-    if (S.auto) {
-      S.autoAkku += dt * S.rate;
-      while (S.autoAkku >= 1) {
-        S.autoAkku -= 1 + (Math.random() - 0.5) * 0.6;
-        const typ = S.autoTyp === 'mix' ? (Math.random() < 0.5 ? 'alpha' : 'beta') : S.autoTyp;
-        schiesse(typ);
-      }
-    }
-    for (const g of gitter) {
-      const ziel = inZone(g.y) ? 0 : 1;
-      g.a += (ziel - g.a) * Math.min(1, dt * 4);
-    }
-    // Durchlassrichtung: Ladungsträger strömen über den Übergang und rekombinieren
-    if (S.polung === 'durch' && M.I > 1e-7) {
-      const r = Math.min(60, 8 * Math.log10(M.I / 1e-7) + 4);
-      if (Math.random() < r * dt) strom.push({ k: 'h', x: Math.random() * K.breite, y: 0, ende: 10 + Math.random() * 50 });
-      if (Math.random() < r * dt) strom.push({ k: 'e', x: Math.random() * K.breite, y: K.D, ende: 10 + Math.random() * 50 });
-    }
-    const vS = 30 + 25 * Math.log10(Math.max(1, M.I / 1e-7));
-    for (let i = strom.length - 1; i >= 0; i--) {
-      const s = strom[i];
-      s.x += gauss() * 0.8;
-      if (s.k === 'h') s.y += vS * dt; else s.y -= vS * dt;
-      if ((s.k === 'h' && s.y >= s.ende) || (s.k === 'e' && s.y <= s.ende) || S.polung === 'sperr') {
-        if (S.polung === 'durch') blitze.push({ x: s.x, y: s.y, a: 1 });
-        strom.splice(i, 1);
-      }
-    }
-    for (let i = fluege.length - 1; i >= 0; i--) {
-      fluege[i].p += dt / 0.35;
-      if (fluege[i].p >= 1) { erzeugeEreignis(fluege[i]); fluege.splice(i, 1); }
-    }
-    const dtSim = dt * S.zeitlupe;
-    for (let i = ereignisse.length - 1; i >= 0; i--) {
-      const ev = ereignisse[i];
-      ev.alter += dt;
-      if (ev.spurP < 1) { ev.spurP = Math.min(1, ev.spurP + dt / 0.25); continue; }
-      if (!ev.fertig) {
-        const n = Math.ceil(dtSim / 0.02);
-        for (let k = 0; k < n && !ev.fertig; k++) schritt(ev, dtSim / n);
-      }
-      let sichtbar = false;
-      for (const c of ev.traeger) {
-        if (c.st !== 'live') c.a -= dt * (c.st === 'aufgenommen' ? 2.5 : 1.5);
-        if (c.a > 0) sichtbar = true;
-      }
-      if (ev.fertig && !sichtbar && ev.alter > 6) ereignisse.splice(i, 1);
-    }
-    for (let i = blitze.length - 1; i >= 0; i--) { blitze[i].a -= dt * 2; if (blitze[i].a <= 0) blitze.splice(i, 1); }
-  }
-
-  // ---------------- Zeichnen: Detektor ----------------
-  function pfeil(g, x1, y1, x2, y2, kopf) {
-    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
-    const a = Math.atan2(y2 - y1, x2 - x1);
-    g.beginPath(); g.moveTo(x2, y2);
-    g.lineTo(x2 - kopf * Math.cos(a - 0.45), y2 - kopf * Math.sin(a - 0.45));
-    g.lineTo(x2 - kopf * Math.cos(a + 0.45), y2 - kopf * Math.sin(a + 0.45));
-    g.closePath(); g.fill();
-  }
-
-  function zeichneDetektor() {
-    const g = ctx;
-    g.clearRect(0, 0, CW, CH);
-    g.fillStyle = '#fbfcfe'; g.fillRect(0, 0, CW, CH);
-    const xl = px(0), xr = px(K.breite), yt = py(0), yb = py(K.D);
-    const zo = M.voll ? 0 : M.oben, zu = M.voll ? K.D : M.unten;
-
-    // Schichten
-    g.fillStyle = '#dfe8fa'; g.fillRect(xl, yt, xr - xl, yb - yt);
-    g.fillStyle = 'rgba(255, 244, 196, 0.85)'; g.fillRect(xl, py(zo), xr - xl, py(zu) - py(zo));
-    g.strokeStyle = '#b59b2a'; g.setLineDash([5, 4]); g.lineWidth = 1;
-    if (!M.voll) { g.beginPath(); g.moveTo(xl, py(zu)); g.lineTo(xr, py(zu)); g.stroke(); }
-    g.setLineDash([]);
-    // p⁺-Schicht (real < 1 µm, hier vergrößert): Löcher und an der Grenze die negativen Akzeptor-Ionen,
-    // deren Ladung die positiven Donator-Ionen der Raumladungszone ausgleicht
-    const pp = 12;
-    g.fillStyle = '#f3c9c9'; g.fillRect(xl, yt - pp, xr - xl, pp);
-    if (S.traeger) {
-      g.strokeStyle = '#d77'; g.lineWidth = 1.3;
-      for (let x = 20; x < K.breite; x += 30) { g.beginPath(); g.arc(px(x) + 12, yt - pp + 4, 2.6, 0, 6.3); g.stroke(); }
-    }
-    if (S.ionen) {
-      const nIon = Math.max(3, Math.min(18, Math.round(Math.sqrt(M.Utot) * 1.6))); // gleiche Gesamtladung wie die Donator-Ionen der Zone
-      g.fillStyle = '#c05a5a';
-      for (let i = 0; i < nIon; i++) {
-        const X = xl + (xr - xl) * (i + 0.5) / nIon;
-        g.fillRect(X - 3, yt - 5, 6, 4); g.fillStyle = '#fff'; g.fillRect(X - 2, yt - 3.5, 4, 1); g.fillStyle = '#c05a5a';
-      }
-    }
-    if (S.ionen && S.polung === 'sperr') {
-      g.fillStyle = '#b03a3a'; g.font = '11px Lato, Arial, sans-serif'; g.textAlign = 'left';
-      g.fillText('▬ Akzeptor-Ionen (−): Gegenladung zu allen ⊕ der Zone', xl, yt - pp - 24);
-    }
-    g.strokeStyle = '#999'; g.lineWidth = 1; g.beginPath(); g.moveTo(xl, yt); g.lineTo(xr, yt); g.stroke();
-
-    // Ionen und Ladungsträger
-    const t = tReal;
-    for (const s of gitter) {
-      const X = px(s.x), Y = py(s.y), z = inZone(s.y);
-      if (S.ionen) { // ortsfestes Donator-Ion: Kreis mit Plus
-        g.globalAlpha = z ? 1 : 0.35;
-        g.strokeStyle = '#4a6fb5'; g.lineWidth = 1.6;
-        g.beginPath(); g.arc(X, Y, 7, 0, 6.3); g.stroke();
-        g.beginPath(); g.moveTo(X - 4, Y); g.lineTo(X + 4, Y); g.moveTo(X, Y - 4); g.lineTo(X, Y + 4); g.stroke();
-      }
-      if (S.traeger && s.a > 0.02) { // freies Elektron daneben (nur in der neutralen n-Schicht)
-        g.globalAlpha = s.a * 0.8;
-        let cy = Y + 2 * Math.sin(t * s.f1 + s.ph1);
-        if (s.a < 0.98) cy += (1 - s.a) * 14; // beim Wachsen der Zone zur Plus-Elektrode weggezogen
-        g.fillStyle = '#8fb0e8'; g.beginPath(); g.arc(X + 12, cy + 8, 3.5, 0, 6.3); g.fill();
-      }
-    }
-    g.globalAlpha = 1;
-    // Durchlassstrom
-    for (const s of strom) {
-      if (s.k === 'h') { g.strokeStyle = '#d95b5b'; g.lineWidth = 1.8; g.beginPath(); g.arc(px(s.x), py(s.y), 3.2, 0, 6.3); g.stroke(); }
-      else { g.fillStyle = '#4f7fd6'; g.beginPath(); g.arc(px(s.x), py(s.y), 2.8, 0, 6.3); g.fill(); }
-    }
-
-    // Feldpfeile (E zeigt von + nach −, also von der n- zur p-Seite: nach oben)
-    if (S.feld && M.W > 3) {
-      g.strokeStyle = '#c7a400'; g.fillStyle = '#c7a400'; g.lineWidth = 2;
-      for (let y = zo + 15; y < zu - 4; y += 30) {
-        const len = 8 + 18 * feld(y) / M.Emax;
-        for (let x = 35; x < K.breite; x += 60) pfeil(g, px(x), py(y) + len / 2, px(x), py(y) - len / 2, 7);
-      }
-    }
-
-    // Spuren und erzeugte Ladungsträger
-    for (const ev of ereignisse) {
-      const a = Math.max(0.12, 1 - ev.alter / 5);
-      g.globalAlpha = a;
-      const n = ev.spur.length, m = Math.max(2, Math.ceil(n * ev.spurP));
-      g.strokeStyle = ev.typ === 'alpha' ? '#e8590c' : '#0b8fbf';
-      g.lineWidth = ev.typ === 'alpha' ? 5 : 2;
-      g.beginPath(); g.moveTo(px(ev.spur[0].x), py(ev.spur[0].y));
-      for (let i = 1; i < m; i++) g.lineTo(px(ev.spur[i].x), py(ev.spur[i].y));
-      if (ev.typ === 'beta' && ev.spurP >= 1 && ev.austritt) g.lineTo(px(ev.austritt.x), py(ev.austritt.y));
-      g.stroke();
-      g.globalAlpha = 1;
-      if (ev.spurP < 1) continue;
-      for (const c of ev.traeger) {
-        if (c.a <= 0) continue;
-        g.globalAlpha = Math.max(0, Math.min(1, c.a));
-        if (c.k === 'e') { g.fillStyle = '#0b5bff'; g.beginPath(); g.arc(px(c.x) - 4, py(c.y), 3.2, 0, 6.3); g.fill(); }
-        else { g.strokeStyle = '#e0261b'; g.lineWidth = 2; g.beginPath(); g.arc(px(c.x) + 4, py(c.y), 3.4, 0, 6.3); g.stroke(); }
-      }
-      g.globalAlpha = 1;
-    }
-    for (const b of blitze) {
-      g.globalAlpha = b.a * 0.7; g.fillStyle = '#ffb000';
-      g.beginPath(); g.arc(px(b.x), py(b.y), 2 + (1 - b.a) * 5, 0, 6.3); g.fill();
-    }
-    g.globalAlpha = 1;
-
-    // Elektroden
-    g.fillStyle = '#b8962e'; g.fillRect(xl, yt - pp - 6, xr - xl, 6); g.fillRect(xl, yb, xr - xl, 6);
-    g.strokeStyle = '#333'; g.lineWidth = 1; g.strokeRect(xl, yt - pp, xr - xl, yb - yt + pp);
-
-    // Präparat und fliegende Teilchen
-    const qx = px(QX), qy = py(QY);
-    g.fillStyle = '#555'; g.fillRect(qx - 95, qy - 16, 190, 12);
-    g.fillStyle = '#8a8a8a'; g.fillRect(qx - 88, qy - 5, 176, 5);
-    g.fillStyle = '#333'; g.font = '13px Lato, Arial, sans-serif'; g.textAlign = 'left';
-    g.fillText('radioaktives Präparat', qx + 102, qy - 4);
-    for (const f of fluege) {
-      const x = f.ex, y = QY + (0 - QY) * f.p;
-      const xa = f.ex, ya = QY + (0 - QY) * Math.max(0, f.p - 0.15);
-      g.strokeStyle = f.typ === 'alpha' ? 'rgba(232,89,12,.5)' : 'rgba(11,143,191,.5)';
-      g.lineWidth = f.typ === 'alpha' ? 4 : 2;
-      g.beginPath(); g.moveTo(px(xa), py(ya)); g.lineTo(px(x), py(y)); g.stroke();
-      g.fillStyle = f.typ === 'alpha' ? '#e8590c' : '#0b8fbf';
-      g.beginPath(); g.arc(px(x), py(y), f.typ === 'alpha' ? 6 : 3.5, 0, 6.3); g.fill();
-      g.font = 'bold 14px Lato, Arial, sans-serif';
-      g.fillText(f.typ === 'alpha' ? 'α' : 'β⁻', px(x) + 9, py(y) + 4);
-    }
-
-    // Beschriftung links
-    g.font = '13px Lato, Arial, sans-serif'; g.fillStyle = '#333'; g.textAlign = 'right';
-    g.strokeStyle = '#666';
-    for (let d = 0; d <= K.D; d += 100) {
-      g.beginPath(); g.moveTo(xl - 6, py(d)); g.lineTo(xl, py(d)); g.stroke();
-      g.fillStyle = '#777'; g.fillText(d + ' µm', xl - 9, py(d) + 4);
-    }
-    g.textAlign = 'left'; g.font = 'bold 14px Lato, Arial, sans-serif';
-    g.fillStyle = '#b03a3a';
-    g.fillText('p⁺-Schicht', 8, yt - 8);
-    g.font = '11px Lato, Arial, sans-serif'; g.fillText('hoch dotiert,', 8, yt + 6); g.fillText('vergrößert', 8, yt + 18);
-    g.font = 'bold 14px Lato, Arial, sans-serif'; g.fillStyle = '#2f5aa8';
-    if (!M.voll && K.D - zu > 22) g.fillText('n-Schicht', 8, py((zu + K.D) / 2) + 5);
-    else g.fillText('n-Schicht', 8, yb - 4);
-    // Klammer für Raumladungszone
-    g.strokeStyle = '#a08300'; g.lineWidth = 2;
-    const bx = 88;
-    g.beginPath(); g.moveTo(bx + 6, py(zo)); g.lineTo(bx, py(zo)); g.lineTo(bx, py(zu)); g.lineTo(bx + 6, py(zu)); g.stroke();
-    g.fillStyle = '#7d6600'; g.font = '12px Lato, Arial, sans-serif';
-    const zy = Math.max(py(zu / 2), yt + 46);
-    g.fillText('Raum-', 8, zy - 14); g.fillText('ladungs-', 8, zy); g.fillText('zone', 8, zy + 14);
-    g.font = 'bold 12px Lato, Arial, sans-serif';
-    g.fillText('W = ' + zahl(M.W, M.W < 10 ? 1 : 0) + ' µm', 8, zy + 32);
-
-    // Stromkreis rechts
-    const wx = 640, yA = yt - pp - 3, yB = yb + 3;
-    g.strokeStyle = '#333'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(xr, yA); g.lineTo(wx, yA); g.lineTo(wx, yA + 120 - 10); g.stroke();
-    g.beginPath(); g.moveTo(wx, yA + 120 + 10); g.lineTo(wx, yB); g.lineTo(xr, yB); g.stroke();
-    // Batterie: langer Strich = Pluspol
-    const sperr = S.polung === 'sperr';
-    const yb1 = yA + 110, yb2 = yA + 130;
-    g.lineWidth = 3;
-    const lang = (y) => { g.beginPath(); g.moveTo(wx - 18, y); g.lineTo(wx + 18, y); g.stroke(); };
-    const kurz = (y) => { g.lineWidth = 6; g.beginPath(); g.moveTo(wx - 9, y); g.lineTo(wx + 9, y); g.stroke(); g.lineWidth = 3; };
-    if (sperr) { kurz(yb1); lang(yb2); } else { lang(yb1); kurz(yb2); }
-    g.font = 'bold 15px Lato, Arial, sans-serif'; g.fillStyle = '#c62828';
-    g.fillText(sperr ? '−' : '+', wx + 24, yb1 + 5); g.fillText(sperr ? '+' : '−', wx + 24, yb2 + 8);
-    g.fillStyle = '#333'; g.font = '13px Lato, Arial, sans-serif';
-    g.fillText('U = ' + (sperr ? zahl(S.U, 0) : zahl(S.U, 2)) + ' V', wx + 40, yb1 + 14);
-    // Abgriff zum Verstärker
-    const ky = yA + 262;
-    g.lineWidth = 2; g.strokeStyle = '#333'; g.fillStyle = '#333';
-    g.beginPath(); g.arc(wx, ky, 3, 0, 6.3); g.fill();
-    g.beginPath(); g.moveTo(wx, ky); g.lineTo(wx + 20, ky); g.stroke();
-    g.fillStyle = '#fff'; g.fillRect(wx + 20, ky - 14, 76, 28); g.strokeRect(wx + 20, ky - 14, 76, 28);
-    g.fillStyle = '#333'; g.font = '11px Lato, Arial, sans-serif'; g.textAlign = 'center';
-    g.fillText('Verstärker', wx + 58, ky - 1); g.fillText('→ Oszi', wx + 58, ky + 11); g.textAlign = 'left';
-    // Strommessung
-    g.font = '12px Lato, Arial, sans-serif';
-    g.fillText('I = ' + stromText(Math.abs(M.I)), wx + 14, yA + 60);
-    // Polaritaet an den Elektroden
-    g.font = 'bold 13px Lato, Arial, sans-serif';
-    g.fillStyle = '#555';
-    g.fillText('Elektrode (' + (sperr ? '−' : '+') + ')', xr - 110, yt - pp - 12);
-    g.fillText('Elektrode (' + (sperr ? '+' : '−') + ')', xr - 110, yb + 22);
-  }
-
-  // ---------------- Oszilloskop ----------------
-  function zeichneOszi() {
-    const g = octx, W = 560, H = 240, l = 46, r = 10, o = 14, u = 28;
-    g.fillStyle = '#0d1a12'; g.fillRect(0, 0, W, H);
-    g.strokeStyle = '#1f3a28'; g.lineWidth = 1;
-    for (let i = 0; i <= 10; i++) { const x = l + (W - l - r) * i / 10; g.beginPath(); g.moveTo(x, o); g.lineTo(x, H - u); g.stroke(); }
-    for (let i = 0; i <= 4; i++) { const y = o + (H - o - u) * i / 4; g.beginPath(); g.moveTo(l, y); g.lineTo(W - r, y); g.stroke(); }
-    g.fillStyle = '#8fbf9c'; g.font = '11px Lato, Arial, sans-serif'; g.textAlign = 'center';
-    const T = 20;
-    for (let i = 0; i <= 10; i += 2) g.fillText((T * i / 10) + ' ns', l + (W - l - r) * i / 10, H - 10);
-    g.textAlign = 'left';
-    const ev = letztes;
-    if (!ev || ev.spurP < 1) { g.fillStyle = '#8fbf9c'; g.fillText('wartet auf Teilchen …', l + 10, o + 18); return; }
-    const nb = Math.min(T / 0.1, ev.qbin.length);
-    const tEnde = ev.fertig ? T : Math.min(T, ev.t);
-    const sigE = ev.sigma * 1000 / K.Epaar; // Rauschen in Elementarladungen
-    let qmax = 1, imax = 1, q = 0;
-    const qs = [], is = [];
-    for (let i = 0; i < nb; i++) {
-      q += ev.qbin[i];
-      const qn = q + ev.rausch[i] * sigE;
-      const ii = ev.qbin[i] / 0.1 + ev.rausch[(i * 7) % 700] * sigE * 0.4;
-      qs.push(qn); is.push(ii);
-      qmax = Math.max(qmax, Math.abs(qn)); imax = Math.max(imax, Math.abs(ii));
-    }
-    const bx = i => l + (W - l - r) * (i * 0.1) / T;
-    const yb = H - u - 8, hoehe = H - o - u - 20;
-    const zeige = Math.floor(tEnde / 0.1);
-    g.lineWidth = 1.6;
-    g.strokeStyle = '#56f08a'; g.beginPath();
-    for (let i = 0; i < zeige && i < nb; i++) { const y = yb - is[i] / imax * hoehe; i ? g.lineTo(bx(i), y) : g.moveTo(bx(i), y); }
-    g.stroke();
-    g.strokeStyle = '#ffd84a'; g.beginPath();
-    for (let i = 0; i < zeige && i < nb; i++) { const y = yb - qs[i] / qmax * hoehe; i ? g.lineTo(bx(i), y) : g.moveTo(bx(i), y); }
-    g.stroke();
-    g.fillStyle = '#56f08a'; g.fillText('Strom i(t), max ' + zahl(imax * K.e / 1e-9 * 1e6, 1) + ' µA', l + 8, o + 14);
-    g.fillStyle = '#ffd84a'; g.fillText('Ladung Q(t) am Vorverstärker, max ' + zahl(qmax * K.e * 1e15, 1) + ' fC', l + 8, o + 30);
-  }
-
-  // ---------------- Spektrum ----------------
-  function zeichneSpektrum() {
-    const g = sctx, W = 560, H = 240, l = 40, r = 12, o = 12, u = 34;
-    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-    let Emax = S.bereich === 'auto' ? (spektrum.some(s => s.E > 250) ? 6000 : 250) : +S.bereich;
-    const nb = 100, bw = Emax / nb;
-    const ha = new Array(nb).fill(0), hb = new Array(nb).fill(0);
-    for (const s of spektrum) {
-      const i = Math.floor(s.E / bw);
-      if (i >= 0 && i < nb) (s.typ === 'alpha' ? ha : hb)[i]++;
-    }
-    let m = 1; for (let i = 0; i < nb; i++) m = Math.max(m, ha[i] + hb[i]);
-    const breite = (W - l - r) / nb, hoehe = H - o - u;
-    for (let i = 0; i < nb; i++) {
-      const x = l + i * breite, h1 = hb[i] / m * hoehe, h2 = ha[i] / m * hoehe;
-      g.fillStyle = '#0b8fbf'; g.fillRect(x, H - u - h1, breite - 0.5, h1);
-      g.fillStyle = '#e8590c'; g.fillRect(x, H - u - h1 - h2, breite - 0.5, h2);
-    }
-    g.strokeStyle = '#333'; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(l, o); g.lineTo(l, H - u); g.lineTo(W - r, H - u); g.stroke();
-    g.fillStyle = '#444'; g.font = '11px Lato, Arial, sans-serif'; g.textAlign = 'center';
-    for (let i = 0; i <= 5; i++) {
-      const x = l + (W - l - r) * i / 5;
-      g.beginPath(); g.moveTo(x, H - u); g.lineTo(x, H - u + 4); g.stroke();
-      g.fillText(zahl(Emax * i / 5, 0), x, H - u + 15);
-    }
-    g.fillText('gemessene Energie in keV', (W + l) / 2, H - 4);
-    g.textAlign = 'right';
-    g.fillText(m, l - 5, o + 8); g.fillText('0', l - 5, H - u);
-    g.save(); g.translate(12, (o + H - u) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center';
-    g.fillText('Anzahl', 0, 0); g.restore();
-    // Schwelle
-    if (S.schwelle <= Emax) {
-      const x = l + (W - l - r) * S.schwelle / Emax;
-      g.strokeStyle = '#d32f2f'; g.setLineDash([4, 3]);
-      g.beginPath(); g.moveTo(x, o); g.lineTo(x, H - u); g.stroke(); g.setLineDash([]);
-      g.fillStyle = '#d32f2f'; g.textAlign = 'left'; g.fillText('Schwelle', x + 4, o + 10);
-    }
-    g.textAlign = 'right'; g.fillStyle = '#e8590c'; g.fillText('■ α', W - r - 40, o + 10);
-    g.fillStyle = '#0b8fbf'; g.fillText('■ β⁻', W - r, o + 10);
-    g.textAlign = 'left';
-  }
-
-  // ---------------- Textanzeigen ----------------
+  // ---------- Bedienung ----------
   const $ = id => document.getElementById(id);
-  function zeigeWerte() {
-    $('wW').textContent = zahl(M.W, M.W < 10 ? 1 : 0) + ' µm' + (M.voll ? ' (voll)' : '');
-    $('wE').textContent = zahl(M.Emax * 10, M.Emax < 1 ? 2 : 1) + ' kV/cm';
-    $('wUv').textContent = zahl(Ufd - K.Ubi, 0) + ' V';
-    $('wI').textContent = stromText(Math.abs(M.I));
-    const h = $('hinweis');
-    $('schritt2').innerHTML = S.polung === 'durch'
-      ? '<b>Trennung:</b> In Durchlassrichtung gibt es fast kein Feld. Die Paare werden kaum getrennt und rekombinieren, der Rest geht im großen Durchlassstrom unter.'
-      : '<b>Trennung:</b> Nur in der Raumladungszone trennt das Feld die Paare: Elektronen zur n-Seite (+), Löcher zur p-Seite (−).';
-    if (S.polung === 'durch') {
-      h.className = 'hinweis warn';
-      h.textContent = M.I > 1e-5
-        ? 'Durchlassrichtung: großer Strom, die Zone ist praktisch verschwunden. Teilchensignale gehen im Rauschen unter.'
-        : 'Durchlassrichtung: Die Raumladungszone wird schmaler. Ab etwa 0,5 V fließt ein großer Strom.';
-    } else {
-      h.className = 'hinweis';
-      h.textContent = M.voll
-        ? 'Der Detektor ist voll verarmt: Das ganze Volumen ist empfindlich.'
-        : (M.W < K.alphaR
-          ? 'Die Zone ist dünner als die Reichweite der α-Teilchen (28 µm). Ein Teil ihrer Ladung geht verloren.'
-          : 'Sperrrichtung: Die Raumladungszone wächst mit √U. Weil die p⁺-Schicht sehr viel stärker dotiert ist, wächst sie fast nur in die n-Schicht.');
-    }
-  }
-  function zeigePuls() {
-    const ev = letztes;
-    if (!ev) return;
-    const name = ev.typ === 'alpha' ? 'α-Teilchen' : 'β⁻-Teilchen';
-    let t = '<b>' + name + '</b>: erzeugt ' + sci(ev.Nerz, 2) + ' Elektron-Loch-Paare (' +
-      energie(ev.Nerz * K.Epaar / 1000) + ' abgegeben).';
-    if (ev.fertig) {
-      const eff = ev.Nerz > 0 ? ev.Q / ev.Nerz * 100 : 0;
-      t += ' Gesammelt: Q = ' + zahl(ev.Q * K.e * 1e15, 1) + ' fC (' + zahl(eff, 0) + ' %), gemessen <b>' + energie(ev.Emess) + '</b>.';
-    } else t += ' Ladungen werden gesammelt …';
-    $('pulsinfo').innerHTML = t;
-  }
-  function zeigeSchritt() { // welcher Schritt des Nachweises gerade läuft
-    const n = fluege.length ? 1 : (letztes && !letztes.fertig ? 2 : (letztes ? 3 : 0));
-    document.querySelectorAll('#schritte li').forEach((li, i) => {
-      li.classList.toggle('aktiv', i + 1 === n); li.classList.toggle('erledigt', i + 1 < n);
-    });
-  }
-  function zeigeZaehler() {
-    $('zaehler').innerHTML = 'Zähler: <b>' + zaehler + '</b> Impulse über der Schwelle, ' + spektrum.length + ' Teilchen registriert (' + teilchen + ' geschossen).';
-  }
-
-  // ---------------- Bedienelemente ----------------
   const uR = $('uRegler');
+  const zahl = (x, d) => x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
   function setzeU() {
     S.U = +uR.value;
-    fuelle(uR);
+    $('uWert').textContent = S.polung === 'sperr' ? zahl(S.U, 0) + ' V' : zahl(S.U, 2) + ' V';
+    uR.style.setProperty('--anteil', (S.U / +uR.max * 100) + '%');
   }
   uR.addEventListener('input', setzeU);
-  document.querySelectorAll('input[name=polung]').forEach(r => r.addEventListener('change', () => {
+  document.querySelectorAll('input[name=polung]').forEach(el => el.addEventListener('change', () => {
     S.polung = document.querySelector('input[name=polung]:checked').value;
     const sp = S.polung === 'sperr';
-    const [mx, st, v, ticks] = sp ? [150, 1, 120, [0, 50, 100, 150]] : [0.8, 0.01, 0.3, [0, 0.2, 0.4, 0.6, 0.8]];
-    for (const el of [uR, $('uZahl')]) { el.min = 0; el.max = mx; el.step = st; }
-    uR.value = v; $('uZahl').value = v;
-    $('uSkala').innerHTML = ticks.map(t => '<span>' + zahl(t, sp ? 0 : 1) + '</span>').join('');
+    uR.max = sp ? 150 : 0.8; uR.step = sp ? 1 : 0.01; uR.value = sp ? 50 : 0.7;
+    $('uSkala').innerHTML = (sp ? [0, 50, 100, 150] : [0, 0.2, 0.4, 0.6, 0.8])
+      .map(t => '<span>' + zahl(t, sp ? 0 : 1) + '</span>').join('');
     setzeU();
   }));
   $('btnAlpha').addEventListener('click', () => schiesse('alpha'));
   $('btnBeta').addEventListener('click', () => schiesse('beta'));
-  $('auto').addEventListener('change', e => { S.auto = e.target.checked; });
-  $('autoTyp').addEventListener('change', e => { S.autoTyp = e.target.value; });
-  $('rate').addEventListener('input', e => { S.rate = +e.target.value; });
-  $('zeitlupe').addEventListener('input', e => { S.zeitlupe = +e.target.value; });
-  $('zFeld').addEventListener('change', e => { S.feld = e.target.checked; });
-  $('zIonen').addEventListener('change', e => { S.ionen = e.target.checked; });
-  $('zTraeger').addEventListener('change', e => { S.traeger = e.target.checked; });
-  $('simAn').addEventListener('change', e => { S.pause = !e.target.checked; });
-  $('bereich').addEventListener('change', e => { S.bereich = e.target.value; });
-  $('schwelle').addEventListener('input', e => {
-    S.schwelle = +e.target.value;
-    zaehler = spektrum.filter(s => s.E > S.schwelle).length; zeigeZaehler();
-  });
-  $('btnReset').addEventListener('click', () => { spektrum.length = 0; zaehler = 0; teilchen = 0; lauf++; zeigeZaehler(); });
-
-  // ---------------- Oberfläche: Regler, Fenster, Seitenleiste ----------------
-  function fuelle(r) { // farbiger Anteil der Reglerspur
-    r.style.setProperty('--anteil', ((r.value - r.min) / (r.max - r.min) * 100) + '%');
-  }
-  document.querySelectorAll('.zahlfeld[data-fuer]').forEach(z => {
-    const r = $(z.dataset.fuer);
-    r.addEventListener('input', () => { z.value = r.value; fuelle(r); });
-    z.addEventListener('change', () => {
-      const v = Math.min(+r.max, Math.max(+r.min, +z.value || 0));
-      r.value = v; z.value = r.value;
-      r.dispatchEvent(new Event('input'));
-    });
-    fuelle(r);
-  });
-  const panel = $('wertePanel');
-  $('zWerte').addEventListener('change', e => { panel.hidden = !e.target.checked; });
-  $('btnWerte').addEventListener('click', () => { $('zWerte').click(); });
-  document.querySelectorAll('[data-zeige]').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('[data-zeige]').forEach(x => {
-      x.classList.toggle('aktiv', x === b); $(x.dataset.zeige).hidden = x !== b;
-    });
-  }));
   $('btnTheorie').addEventListener('click', () => $('dlgTheorie').showModal());
   $('btnVersuche').addEventListener('click', () => $('dlgVersuche').showModal());
   document.querySelectorAll('[data-schliessen]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
@@ -659,36 +109,295 @@
     document.querySelectorAll('#reiter button, .tab').forEach(x => x.classList.remove('aktiv'));
     b.classList.add('aktiv'); $(b.dataset.tab).classList.add('aktiv');
   }));
-  $('btnAlles').addEventListener('click', () => { // alle Bedienelemente auf Startwerte
-    const p = document.querySelector('input[name=polung][value=sperr]');
-    if (!p.checked) { p.checked = true; p.dispatchEvent(new Event('change')); }
-    document.querySelectorAll('#leiste input, #leiste select').forEach(el => {
-      if (el.name === 'polung') return;
-      if (el.type === 'checkbox') { if (el.checked !== el.defaultChecked) { el.checked = el.defaultChecked; el.dispatchEvent(new Event('change')); } }
-      else if (el.tagName === 'SELECT') { el.selectedIndex = 0; el.dispatchEvent(new Event('change')); }
-      else if (el.type === 'range') { el.value = el.defaultValue; el.dispatchEvent(new Event('input')); }
-    });
-    fluege.length = 0; ereignisse.length = 0; blitze.length = 0; letztes = null;
-    $('pulsinfo').textContent = 'Schieße ein α- oder β⁻-Teilchen auf den Detektor.';
-    $('btnReset').click();
-  });
 
-  // ---------------- Hauptschleife ----------------
-  let zuletzt = performance.now(), textTakt = 0;
+  // ---------- Aktualisierung ----------
+  let Walt = W, aenderung = 0, strom = [];
+  function update(dt) {
+    W = breite();
+    if (Math.abs(W - Walt) > 0.5) aenderung = 2.5;
+    aenderung = Math.max(0, aenderung - dt);
+    Walt = W;
+
+    // freie Elektronen: in der Sperrschicht zum Pluspol (unten) abgezogen, sonst an ihrem Platz
+    let nFrei = 0;
+    for (const d of donor) {
+      const drin = d.y0 < W;
+      if (drin) nFrei++;
+      const ziel = drin ? K.D + 25 : d.y0;
+      const v = 220 * dt;
+      if (d.ey < ziel) {
+        // beim Zurückkehren kommt das Elektron vom Pluspol herein
+        if (!drin && d.ey > K.D + 20) d.ey = K.D + 20;
+        d.ey = Math.min(ziel, d.ey + v);
+      } else if (d.ey > ziel) {
+        if (d.ey >= K.D + 24) d.ey = K.D + 20; // Rückweg beginnt an der Elektrode
+        d.ey = Math.max(ziel, d.ey - v);
+      }
+      d.ea = d.ey > K.D ? Math.max(0, 1 - (d.ey - K.D) / 25) : 1;
+    }
+    // Löcher der p⁺-Schicht: Wegen der sehr hohen Dotierung genügt eine hauchdünne Schicht am Übergang,
+    // um die Ladung der freigelegten Donator-Ionen auszugleichen (N_A · x_p = N_D · x_n). Gezeigt: unterste Reihe.
+    akz.forEach((a, k) => {
+      const weg = k < 20 && W > 0.5;
+      a.hoff += ((weg ? -1 : 0) * 40 - a.hoff) * Math.min(1, dt * 4);
+      a.ha = Math.max(0, 1 + a.hoff / 30);
+    });
+
+    // Durchlassrichtung: Elektronen strömen nach oben, Löcher nach unten, sie rekombinieren am Übergang
+    if (S.polung === 'durch' && S.U > 0.45 && Math.random() < dt * 25 * (S.U - 0.4)) {
+      strom.push({ k: 'e', x: X0 + 20 + Math.random() * (BR - 40), y: K.D, ende: 15 + Math.random() * 40 });
+      strom.push({ k: 'h', x: X0 + 20 + Math.random() * (BR - 40), y: -30, ende: 5 + Math.random() * 25 });
+    }
+    strom = strom.filter(s => {
+      s.y += (s.k === 'e' ? -1 : 1) * 160 * dt;
+      return S.polung === 'durch' && (s.k === 'e' ? s.y > s.ende : s.y < s.ende);
+    });
+
+    if (flug) {
+      flug.p += dt / 0.6;
+      if (flug.p >= 1) { trifft(flug); flug = null; }
+    }
+    if (ev && !ev.fertig) {
+      ev.t += dt;
+      if (ev.t < 0.7) return; // erst Spur und Paare zeigen, dann trennen
+      let offen = 0;
+      const Wc = Math.max(ev.Wsammel, 1);
+      for (const p of ev.paare) {
+        p.t += dt;
+        if (p.imFeld) {
+          const unten = Math.min(Wc, K.D);
+          if (!p.eFertig) {
+            const v = 160 * (0.35 + 0.65 * feld(p.ye, Wc)) * dt;  // Elektronen: hohe Beweglichkeit
+            const s = Math.min(v, unten - p.ye); p.ye += s; ev.Q += p.w * s / Wc;
+            if (p.ye >= unten - 1e-6) p.eFertig = true;
+          }
+          if (!p.hFertig) {
+            const v = 60 * (0.35 + 0.65 * feld(p.yh, Wc)) * dt;   // Löcher: etwa 3-mal langsamer
+            const s = Math.min(v, p.yh); p.yh -= s; ev.Q += p.w * s / Wc;
+            if (p.yh <= 1e-6) p.hFertig = true;
+          }
+          if (p.eFertig) p.ea = Math.max(0, p.ea - dt * 2);
+          if (p.hFertig) p.ha = Math.max(0, p.ha - dt * 2);
+          if (p.ea > 0 || p.ha > 0) offen++;
+        } else {
+          // ohne Feld: keine Trennung, Elektron und Loch rekombinieren
+          p.ea = p.ha = Math.max(0, 1 - p.t / 1.6);
+          if (p.ea > 0) offen++;
+        }
+      }
+      if (!offen) {
+        ev.fertig = true;
+        pulse.push({ typ: ev.typ, E: ev.Q, Edep: ev.Edep, durch: S.polung === 'durch' && S.U > 0.45 });
+        if (pulse.length > 6) pulse.shift();
+      }
+    }
+  }
+
+  // ---------- Zeichnen ----------
+  function text(t, x, y, font, farbe, ausr) {
+    g.font = font; g.fillStyle = farbe; g.textAlign = ausr || 'left'; g.fillText(t, x, y);
+  }
+  function pfeil(x, y1, y2, farbe) {
+    g.strokeStyle = g.fillStyle = farbe; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x, y1); g.lineTo(x, y2 + 10); g.stroke();
+    g.beginPath(); g.moveTo(x, y2); g.lineTo(x - 7, y2 + 12); g.lineTo(x + 7, y2 + 12); g.closePath(); g.fill();
+  }
+  function plus(x, y, farbe) {
+    g.strokeStyle = farbe; g.lineWidth = 1.8;
+    g.beginPath(); g.arc(x, y, 8, 0, 6.3); g.stroke();
+    g.beginPath(); g.moveTo(x - 4.5, y); g.lineTo(x + 4.5, y); g.moveTo(x, y - 4.5); g.lineTo(x, y + 4.5); g.stroke();
+  }
+  function minus(x, y) {
+    g.strokeStyle = '#b23a3a'; g.lineWidth = 1.3;
+    g.beginPath(); g.arc(x, y, 4.5, 0, 6.3); g.stroke();
+    g.beginPath(); g.moveTo(x - 2.5, y); g.lineTo(x + 2.5, y); g.stroke();
+  }
+  const elektron = (x, y, rr) => { g.fillStyle = '#0b5bff'; g.beginPath(); g.arc(x, y, rr, 0, 6.3); g.fill(); };
+  const loch = (x, y, rr) => { g.strokeStyle = '#e0261b'; g.lineWidth = 2.2; g.beginPath(); g.arc(x, y, rr, 0, 6.3); g.stroke(); };
+
+  function zeichne() {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, CW, CH);
+    const sperr = S.polung === 'sperr';
+    const yZ = py(W);
+
+    // Schichten
+    g.fillStyle = '#f6d6d6'; g.fillRect(X0, Y0 - PP, BR, PP);
+    if (W > 0.5) { g.fillStyle = 'rgba(255, 226, 120, 0.7)'; g.fillRect(X0, Y0 - 9, BR, 9); } // dünner verarmter Rand der p⁺-Schicht
+    g.fillStyle = '#e4ecfa'; g.fillRect(X0, Y0, BR, K.D * SK);
+    if (W > 0.5) {
+      g.fillStyle = 'rgba(255, 226, 120, 0.55)'; g.fillRect(X0, Y0, BR, yZ - Y0);
+      g.strokeStyle = '#c9a200'; g.lineWidth = 2; g.setLineDash([7, 5]);
+      if (W < K.D) { g.beginPath(); g.moveTo(X0, yZ); g.lineTo(X0 + BR, yZ); g.stroke(); }
+      g.setLineDash([]);
+    }
+    g.strokeStyle = '#666'; g.lineWidth = 1; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X0 + BR, Y0); g.stroke();
+
+    // p⁺-Schicht: ⊖-Ionen dicht, Löcher daneben
+    for (const a of akz) {
+      minus(a.x, a.y);
+      if (a.ha > 0.02) { g.globalAlpha = a.ha; loch(a.x + 10, a.y + a.hoff, 3); g.globalAlpha = 1; }
+    }
+    // n-Schicht: ⊕-Ionen, freie Elektronen
+    for (const d of donor) {
+      const drin = d.y0 < W;
+      g.globalAlpha = 1; plus(d.x, py(d.y0), drin ? '#2c55a8' : '#8aa3d6');
+      if (d.ea > 0.02) { g.globalAlpha = d.ea; elektron(d.x + 16, py(d.ey) + 9, 4.5); g.globalAlpha = 1; }
+    }
+    // Durchlassstrom
+    for (const s of strom) { if (s.k === 'e') elektron(s.x, py(s.y), 4.5); else loch(s.x, py(s.y), 4.5); }
+
+    // Feld in der Sperrschicht
+    if (W > 25 && sperr) {
+      const ym = Math.min(W / 2, 140);
+      for (const x of [X0 + 70, X0 + 210, X0 + 350]) pfeil(x, py(ym) + Math.min(40, W * 0.4), py(ym) - Math.min(40, W * 0.4), '#c99a00');
+      text('E', X0 + 70 - 22, py(ym) + 5, 'italic bold 16px Lato, Arial', '#a07a00');
+    }
+
+    // Elektroden und Spannungsquelle
+    g.fillStyle = '#9c8a4a'; g.fillRect(X0, Y0 - PP - 6, BR, 6); g.fillRect(X0, py(K.D), BR, 6);
+    g.strokeStyle = '#333'; g.lineWidth = 1.2; g.strokeRect(X0, Y0 - PP, BR, PP + K.D * SK);
+    const wx = 630, yo = Y0 - PP - 3, yu = py(K.D) + 3, yb = (yo + yu) / 2;
+    g.strokeStyle = '#333'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(X0 + BR, yo); g.lineTo(wx, yo); g.lineTo(wx, yb - 12); g.moveTo(wx, yb + 12); g.lineTo(wx, yu); g.lineTo(X0 + BR, yu); g.stroke();
+    // Batterie: langer Strich = Pluspol
+    g.lineWidth = 3; g.beginPath();
+    if (sperr) { g.moveTo(wx - 8, yb - 12); g.lineTo(wx + 8, yb - 12); g.moveTo(wx - 16, yb + 12); g.lineTo(wx + 16, yb + 12); }
+    else { g.moveTo(wx - 16, yb - 12); g.lineTo(wx + 16, yb - 12); g.moveTo(wx - 8, yb + 12); g.lineTo(wx + 8, yb + 12); }
+    g.stroke();
+    text(sperr ? '−' : '+', wx + 22, yb - 6, 'bold 18px Lato, Arial', '#c62828');
+    text(sperr ? '+' : '−', wx + 22, yb + 20, 'bold 18px Lato, Arial', '#c62828');
+    text((sperr ? zahl(S.U, 0) : zahl(S.U, 2)) + ' V', wx - 22, yb + 5, '13px Lato, Arial', '#333', 'right');
+    text((sperr ? 'Minuspol' : 'Pluspol'), X0 + BR - 4, yo - 8, 'bold 12px Lato, Arial', '#555', 'right');
+    text((sperr ? 'Pluspol' : 'Minuspol'), X0 + BR - 4, yu + 20, 'bold 12px Lato, Arial', '#555', 'right');
+
+    // Beschriftung links
+    text('p-Schicht (p⁺)', X0 - 12, Y0 - PP / 2 - 2, 'bold 14px Lato, Arial', '#b03a3a', 'right');
+    text('stark dotiert, vergrößert', X0 - 12, Y0 - PP / 2 + 13, '11px Lato, Arial', '#b03a3a', 'right');
+    const nY = W < K.D - 30 ? (yZ + py(K.D)) / 2 : py(K.D) - 8;
+    text('n-Schicht', X0 - 12, nY + 5, 'bold 14px Lato, Arial', '#2f5aa8', 'right');
+    if (W > 0.5) {
+      g.strokeStyle = '#c99a00'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(X0 - 6, Y0 - 9); g.lineTo(X0 - 12, Y0 - 9); g.lineTo(X0 - 12, yZ); g.lineTo(X0 - 6, yZ); g.stroke();
+      const zy = Math.max(Y0 + 18, (Y0 + yZ) / 2);
+      text('Sperrschicht', X0 - 20, zy - 4, 'bold 14px Lato, Arial', '#8a6a00', 'right');
+      text('W = ' + zahl(W, 0) + ' µm', X0 - 20, zy + 13, '13px Lato, Arial', '#8a6a00', 'right');
+    }
+
+    // Präparat und Teilchen
+    g.fillStyle = '#555'; g.fillRect(XM - 90, 22, 180, 10);
+    text('radioaktives Präparat', XM + 100, 31, '12px Lato, Arial', '#555');
+    if (flug) {
+      const y = 32 + (Y0 - PP - 32) * flug.p;
+      g.fillStyle = flug.typ === 'alpha' ? '#e8590c' : '#0b8fbf';
+      g.beginPath(); g.arc(flug.x, y, flug.typ === 'alpha' ? 7 : 4, 0, 6.3); g.fill();
+      text(flug.typ === 'alpha' ? 'α' : 'β⁻', flug.x + 11, y + 5, 'bold 15px Lato, Arial', g.fillStyle);
+    }
+    if (ev) {
+      const a = ev.fertig ? 0.25 : 0.8;
+      g.globalAlpha = a; g.strokeStyle = ev.typ === 'alpha' ? '#e8590c' : '#0b8fbf';
+      g.lineWidth = ev.typ === 'alpha' ? 6 : 2;
+      g.beginPath(); g.moveTo(ev.x, Y0 - PP);
+      g.lineTo(ev.x, ev.typ === 'alpha' ? py(K.alphaR) : py(K.D) + 40); g.stroke();
+      g.globalAlpha = 1;
+      for (const p of ev.paare) {
+        if (p.ea > 0.02) { g.globalAlpha = p.ea; elektron(p.x - 7, py(p.ye), 6.5); }
+        if (p.ha > 0.02) { g.globalAlpha = p.ha; loch(p.x + 7, py(p.yh), 6.5); }
+        g.globalAlpha = 1;
+      }
+    }
+
+    zeichneMesser();
+  }
+
+  // Impulshöhen der letzten Teilchen (∝ gesammelte Ladung ∝ Energie)
+  function zeichneMesser() {
+    const x0 = 720, x1 = 900, yT = Y0 - PP, yB = py(K.D);
+    text('Impulshöhe', (x0 + x1) / 2, yT - 26, 'bold 14px Lato, Arial', '#333', 'center');
+    text('∝ abgegebene Energie', (x0 + x1) / 2, yT - 10, '12px Lato, Arial', '#666', 'center');
+    g.fillStyle = '#f4f6f9'; g.fillRect(x0, yT, x1 - x0, yB - yT);
+    g.strokeStyle = '#bbb'; g.lineWidth = 1; g.strokeRect(x0, yT, x1 - x0, yB - yT);
+    const Emax = 6000, h = E => (yB - yT) * Math.min(1, E / Emax);
+    for (const m of [0, 2, 4, 6]) {
+      const y = yB - h(m * 1000);
+      g.strokeStyle = '#ddd'; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+      text(m + ' MeV', x0 - 6, y + 4, '11px Lato, Arial', '#777', 'right');
+    }
+    const liste = pulse.slice();
+    if (ev && !ev.fertig && ev.t >= 0.7) liste.push({ typ: ev.typ, E: ev.Q, laufend: true });
+    const bw = (x1 - x0) / 6;
+    liste.slice(-6).forEach((p, i) => {
+      const x = x0 + i * bw + 5, hh = Math.max(p.E > 1 ? 2 : 0, h(p.E));
+      g.fillStyle = p.typ === 'alpha' ? '#e8590c' : '#0b8fbf';
+      g.fillRect(x, yB - hh, bw - 10, hh);
+      const lab = p.E >= 1000 ? zahl(p.E / 1000, 2) : zahl(p.E, 0) + ' keV';
+      text(p.E < 1 ? '0' : lab, x + (bw - 10) / 2, yB - hh - 6, '11px Lato, Arial', '#333', 'center');
+      text(p.typ === 'alpha' ? 'α' : 'β⁻', x + (bw - 10) / 2, yB + 18, 'bold 13px Lato, Arial', g.fillStyle, 'center');
+    });
+    if (!liste.length) text('noch kein Teilchen', (x0 + x1) / 2, yB - 12, '12px Lato, Arial', '#999', 'center');
+  }
+
+  // ---------- Erklärtext ----------
+  function erklaere() {
+    const h = $('hinweis'), e = $('erklaerung');
+    const sperr = S.polung === 'sperr';
+    if (!sperr) {
+      h.className = 'hinweis warn';
+      h.textContent = S.U > 0.45
+        ? 'Durchlassrichtung: Die Sperrschicht ist verschwunden. Es fließt ein großer Strom.'
+        : 'Durchlassrichtung: Die Sperrschicht wird schmaler.';
+    } else {
+      h.className = 'hinweis';
+      h.textContent = W >= K.D
+        ? 'Der ganze Detektor ist Sperrschicht (ab ≈ ' + zahl(Uvoll, 0) + ' V).'
+        : 'W ~ √U: Vierfache Spannung ergibt doppelte Breite.';
+    }
+    let t;
+    if (flug) t = flug.typ === 'alpha' ? 'Ein α-Teilchen (Heliumkern) fliegt auf den Detektor zu.' : 'Ein β⁻-Teilchen (schnelles Elektron) fliegt auf den Detektor zu.';
+    else if (ev && !ev.fertig) {
+      const imFeld = ev.paare.some(p => p.imFeld);
+      if (ev.t < 0.7) t = ev.typ === 'alpha'
+        ? '<b>1. Ionisation:</b> Das α-Teilchen bleibt nach etwa 28 µm stecken und erzeugt dabei sehr viele Elektron-Loch-Paare (3,6 eV pro Paar).'
+        : '<b>1. Ionisation:</b> Das β⁻-Teilchen fliegt durch den ganzen Detektor und erzeugt nur wenige Paare pro µm.';
+      else t = imFeld
+        ? '<b>2. Trennung:</b> In der Sperrschicht trennt das Feld die Paare: Elektronen zum Pluspol, Löcher zum Minuspol. Die wandernden Ladungen erzeugen den Impuls.'
+        : '<b>Kein Feld:</b> Hier gibt es keine Sperrschicht. Elektron und Loch werden nicht getrennt und rekombinieren. Es entsteht kein Signal.';
+    } else if (aenderung > 0 && sperr) {
+      t = 'Die Spannung zieht die <b>freien Elektronen</b> der n-Schicht zum Pluspol und die <b>Löcher</b> der p-Schicht zum Minuspol. Zurück bleiben ortsfeste Ionen: Die <b>Sperrschicht</b> ändert ihre Breite.';
+    } else if (ev && ev.fertig) {
+      const p = pulse[pulse.length - 1];
+      t = p.E < 1
+        ? '<b>Kein Impuls:</b> Ohne Sperrschicht werden die Ladungen nicht getrennt. In Durchlassrichtung geht das Signal außerdem im großen Strom unter.'
+        : '<b>3. Signal:</b> Impulshöhe ' + (p.E >= 1000 ? zahl(p.E / 1000, 2) + ' MeV' : zahl(p.E, 0) + ' keV') + '. ' + (p.typ === 'alpha'
+          ? 'Das α-Teilchen gibt seine ganze Energie ab: großer Impuls.'
+          : 'Das β⁻-Teilchen fliegt durch und gibt nur wenig Energie ab: kleiner Impuls.') +
+          (p.E < 0.97 * p.Edep ? ' Ein Teil der Ladung entstand außerhalb der Sperrschicht und fehlt.' : '');
+    } else t = sperr
+      ? 'In der <b>Sperrschicht</b> gibt es keine freien Ladungsträger, nur ortsfeste Ionen und ein elektrisches Feld. Schieße ein Teilchen hinein.'
+      : 'In Durchlassrichtung strömen Elektronen und Löcher zum Übergang und rekombinieren dort: großer Strom, keine Sperrschicht.';
+    e.innerHTML = t;
+  }
+
+  // ---------- Hauptschleife ----------
+  let zuletzt = performance.now();
   function frame(jetzt) {
-    const dt = Math.min(0.05, (jetzt - zuletzt) / 1000);
-    zuletzt = jetzt;
-    if (!S.pause) { tReal += dt; update(dt); }
-    zeichneDetektor();
-    zeichneOszi();
-    zeichneSpektrum();
-    textTakt -= dt;
-    if (textTakt <= 0) { zeigeWerte(); zeigePuls(); zeigeSchritt(); zeigeZaehler(); textTakt = 0.15; }
+    const dt = Math.min(0.05, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
+    update(dt); zeichne(); erklaere();
     requestAnimationFrame(frame);
   }
-  setzeU(); zeigeZaehler();
+  // Voreinstellung über die Adresse, z. B. index.html?polung=durch&U=0.7&schuss=alpha&eingebettet
+  const par = new URLSearchParams(location.search);
+  if (par.has('eingebettet')) document.body.classList.add('eingebettet');
+  if (par.get('polung') === 'durch') { const el = document.querySelector('input[name=polung][value=durch]'); el.checked = true; el.dispatchEvent(new Event('change')); }
+  if (par.has('U')) uR.value = par.get('U');
+  setzeU(); W = breite(); Walt = W;
+  if (par.has('schuss')) { const t = par.get('schuss'); setTimeout(() => schiesse(t === 'beta' ? 'beta' : 'alpha'), 1200); }
+  window.addEventListener('message', m => { // Steuerung aus der Präsentation
+    const d = m.data || {};
+    if (d.schuss) schiesse(d.schuss === 'beta' ? 'beta' : 'alpha');
+    if (typeof d.U === 'number') { uR.value = d.U; setzeU(); }
+  });
+  for (const d of donor) if (d.y0 < W) { d.ey = K.D + 25; d.ea = 0; }
+  akz.forEach((a, k) => { if (k < 20 && W > 0.5) { a.hoff = -40; a.ha = 0; } });
   requestAnimationFrame(frame);
-
-  // für Tests in der Konsole
-  window.HLD = { K, S, modell: () => M, spektrum, schiesse };
+  window.HLD = { S, breite, pulse, schiesse };
 })();

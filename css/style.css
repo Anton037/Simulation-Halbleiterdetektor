@@ -292,3 +292,19 @@ canvas { display: block; width: 100%; height: auto; }
 .schritte li.erledigt::before { background: var(--gruen); content: "✓"; }
 @media (max-width: 760px) { .schritte { grid-template-columns: 1fr; } }
 .legende .leise { font-style: italic; }
+
+/* ---------- einfache Ansicht ---------- */
+.flaeche.eins { grid-template-columns: minmax(0, 1fr); max-width: 1100px; }
+.wert { min-width: 62px; text-align: right; font-weight: 700; font-size: 17px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.experte-link { color: var(--blau); font-size: 13.5px; text-decoration: none; }
+.experte-link:hover { text-decoration: underline; }
+.karte .erklaerung { margin: 0; padding: 10px 16px; min-height: 4.2em; font-size: 15.5px; line-height: 1.45; background: #f6f8fb; border-top: 1px solid var(--rand); }
+.legende .sym { width: auto; height: auto; font-style: normal; color: #2c55a8; font-size: 15px; vertical-align: 0; }
+.legende .sym.rot { color: #b23a3a; }
+.legende .zone { background: rgba(255, 226, 120, .8); border: 1.5px dashed #c9a200; width: 18px; }
+.legende { padding: 6px 16px 10px; }
+/* Einbettung in die Präsentation */
+.eingebettet .leiste { display: none; }
+.eingebettet .flaeche { padding: 0; max-width: none; }
+.eingebettet .legende { display: none; }
+body.eingebettet { background: #fff; }

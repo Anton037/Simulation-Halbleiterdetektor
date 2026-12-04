@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 <div class="app" id="app">
@@ -18,15 +18,10 @@
       <div class="kopf">
         <h1>Halbleiterdetektor</h1>
         <button class="rund" id="btnTheorie" title="Physikalischer Hintergrund" aria-label="Physikalischer Hintergrund">i</button>
-        <button class="rund" id="btnVersuche" title="Versuche für die Präsentation" aria-label="Versuche">⁝⁝</button>
+        <button class="rund" id="btnVersuche" title="Versuche für die Präsentation" aria-label="Versuche">?</button>
       </div>
 
-      <label class="schalter zeile-rand">
-        <input type="checkbox" id="simAn" checked><span class="bahn"></span> Simulation an/aus
-      </label>
-
-      <!-- Spannungsquelle -->
-      <div class="abschnitt rot">Spannung <i>U</i>&nbsp; an der Diode in Volt</div>
+      <div class="abschnitt rot"><span class="nr">1</span> Spannung an der Diode</div>
       <div class="block">
         <div class="segment" role="radiogroup" aria-label="Polung">
           <label><input type="radio" name="polung" value="sperr" checked><span>Sperrrichtung</span></label>
@@ -34,84 +29,75 @@
         </div>
         <div class="regler">
           <div class="spur">
-            <input type="range" id="uRegler" min="0" max="150" step="1" value="50">
+            <input type="range" id="uRegler" min="0" max="150" step="1" value="120">
             <div class="skala" id="uSkala"><span>0</span><span>50</span><span>100</span><span>150</span></div>
           </div>
-          <input type="number" class="zahlfeld" id="uZahl" data-fuer="uRegler" min="0" max="150" step="1" value="50" aria-label="Spannung in Volt">
+          <input type="number" class="zahlfeld" id="uZahl" data-fuer="uRegler" min="0" max="150" step="1" value="120" aria-label="Spannung in Volt"><span class="einheit">V</span>
         </div>
         <p id="hinweis" class="hinweis"></p>
       </div>
 
-      <!-- Strahlung -->
-      <div class="abschnitt orange">Strahlungsquelle</div>
+      <div class="abschnitt orange"><span class="nr">2</span> Teilchen schießen</div>
       <div class="block">
         <div class="knoepfe">
-          <button id="btnAlpha" class="schuss alpha">α-Teilchen<small>Am-241 · 5,49 MeV</small></button>
-          <button id="btnBeta" class="schuss beta">β⁻-Teilchen<small>Sr-90/Y-90 · bis 2,3 MeV</small></button>
+          <button id="btnAlpha" class="schuss alpha">α-Teilchen<small>5,5 MeV</small></button>
+          <button id="btnBeta" class="schuss beta">β⁻-Teilchen<small>schnelles Elektron</small></button>
         </div>
         <label class="schalter">
           <input type="checkbox" id="auto"><span class="bahn"></span> Präparat strahlt dauerhaft
         </label>
-        <select id="autoTyp" class="auswahl" aria-label="Strahlungsart">
-          <option value="alpha">nur α-Strahlung</option>
-          <option value="beta">nur β⁻-Strahlung</option>
-          <option value="mix">α- und β⁻-Strahlung gemischt</option>
-        </select>
-      </div>
-      <div class="abschnitt orange hell">Zählrate in Teilchen pro Sekunde</div>
-      <div class="block">
-        <div class="regler">
-          <div class="spur">
-            <input type="range" id="rate" min="0.2" max="4" step="0.2" value="1">
-            <div class="skala"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div>
-          </div>
-          <input type="number" class="zahlfeld" min="0.2" max="4" step="0.2" value="1" data-fuer="rate" aria-label="Rate">
-        </div>
       </div>
 
-      <!-- Messung -->
-      <div class="abschnitt blau">Diskriminatorschwelle in keV</div>
-      <div class="block">
-        <div class="regler">
-          <div class="spur">
-            <input type="range" id="schwelle" min="0" max="200" step="5" value="20">
-            <div class="skala"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span></div>
+      <details class="mehr">
+        <summary>Weitere Einstellungen</summary>
+        <div class="block">
+          <label class="feld">Strahlungsart (dauerhaft)
+            <select id="autoTyp" class="auswahl">
+              <option value="alpha">nur α</option>
+              <option value="beta">nur β⁻</option>
+              <option value="mix">α und β⁻ gemischt</option>
+            </select>
+          </label>
+          <div class="feld">Teilchen pro Sekunde</div>
+          <div class="regler">
+            <div class="spur"><input type="range" id="rate" min="0.2" max="4" step="0.2" value="1">
+              <div class="skala"><span>0</span><span>2</span><span>4</span></div></div>
+            <input type="number" class="zahlfeld" min="0.2" max="4" step="0.2" value="1" data-fuer="rate" aria-label="Rate">
           </div>
-          <input type="number" class="zahlfeld" min="0" max="200" step="5" value="20" data-fuer="schwelle" aria-label="Schwelle in keV">
-        </div>
-        <select id="bereich" class="auswahl" aria-label="Energiebereich des Spektrums">
-          <option value="auto">Spektrum: Bereich automatisch</option>
-          <option value="250">Spektrum: 0 – 250 keV (β⁻)</option>
-          <option value="6000">Spektrum: 0 – 6000 keV (α)</option>
-        </select>
-      </div>
-
-      <!-- Darstellung -->
-      <div class="abschnitt gruen">Zeitlupe: 1 s entspricht … ns</div>
-      <div class="block">
-        <div class="regler">
-          <div class="spur">
-            <input type="range" id="zeitlupe" min="0.5" max="15" step="0.5" value="3">
-            <div class="skala"><span>0</span><span>5</span><span>10</span><span>15</span></div>
+          <div class="feld">Zählschwelle in keV</div>
+          <div class="regler">
+            <div class="spur"><input type="range" id="schwelle" min="0" max="200" step="5" value="20">
+              <div class="skala"><span>0</span><span>100</span><span>200</span></div></div>
+            <input type="number" class="zahlfeld" min="0" max="200" step="5" value="20" data-fuer="schwelle" aria-label="Schwelle in keV">
           </div>
-          <input type="number" class="zahlfeld" min="0.5" max="15" step="0.5" value="3" data-fuer="zeitlupe" aria-label="Zeitlupe in ns">
+          <label class="feld">Spektrum-Bereich
+            <select id="bereich" class="auswahl">
+              <option value="auto">automatisch</option>
+              <option value="250">0 – 250 keV (β⁻)</option>
+              <option value="6000">0 – 6000 keV (α)</option>
+            </select>
+          </label>
+          <div class="feld">Zeitlupe: 1 s entspricht … ns</div>
+          <div class="regler">
+            <div class="spur"><input type="range" id="zeitlupe" min="0.5" max="15" step="0.5" value="6">
+              <div class="skala"><span>0</span><span>5</span><span>10</span><span>15</span></div></div>
+            <input type="number" class="zahlfeld" min="0.5" max="15" step="0.5" value="6" data-fuer="zeitlupe" aria-label="Zeitlupe in ns">
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="simAn" checked> Simulation läuft</label>
+            <label class="check"><input type="checkbox" id="zFeld" checked> Feldpfeile</label>
+            <label class="check"><input type="checkbox" id="zIonen" checked> ortsfeste Ionen</label>
+            <label class="check"><input type="checkbox" id="zTraeger" checked> freie Ladungsträger</label>
+            <label class="check"><input type="checkbox" id="zWerte"> Messwerte im Detektor</label>
+          </div>
         </div>
-      </div>
-      <div class="block checks">
-        <label class="check"><input type="checkbox" id="zFeld" checked> Feldpfeile anzeigen</label>
-        <label class="check"><input type="checkbox" id="zIonen" checked> ortsfeste Ionen anzeigen</label>
-        <label class="check"><input type="checkbox" id="zTraeger" checked> freie Ladungsträger anzeigen</label>
-        <label class="check"><input type="checkbox" id="zWerte"> Messwerte im Detektor anzeigen</label>
-      </div>
+      </details>
 
       <div class="block">
         <button class="zuruecksetzen" id="btnAlles"><span>↻</span>Alles zurücksetzen</button>
       </div>
     </div>
-    <a class="rund hell quelle" href="https://github.com/Anton037/Simulation-Halbleiterdetektor" title="Quellcode auf GitHub" target="_blank" rel="noopener">©</a>
   </aside>
-
-  <button class="einklappen" id="btnEinklappen" title="Seitenleiste ein-/ausblenden" aria-label="Seitenleiste ein- oder ausblenden">«</button>
 
   <!-- ============ Arbeitsfläche ============ -->
   <main class="flaeche">
@@ -126,32 +112,31 @@
           <tr><td>Verarmungsspannung <i>U</i><sub>V</sub></td><td id="wUv">–</td></tr>
           <tr><td>Diodenstrom <i>I</i></td><td id="wI">–</td></tr>
         </table>
-        <div class="formel-klein">$$W=\sqrt{\frac{2\,\varepsilon_r\varepsilon_0\,(U_D+U)}{e}\left(\frac{1}{N_A}+\frac{1}{N_D}\right)}$$</div>
       </div>
+      <ol class="schritte" id="schritte">
+        <li><b>Ionisation:</b> Das Teilchen erzeugt auf seiner Spur Elektron-Loch-Paare (3,6 eV pro Paar).</li>
+        <li><b>Trennung:</b> Nur in der Raumladungszone trennt das Feld die Paare: Elektronen zur n-Seite (+), Löcher zur p-Seite (−).</li>
+        <li><b>Signal:</b> Die wandernden Ladungen erzeugen einen Stromimpuls. Seine Ladung Q ist proportional zur abgegebenen Energie.</li>
+      </ol>
       <div class="legende">
-        <span><i class="ion-a"></i>Akzeptor-Ion (−)</span>
-        <span><i class="ion-d"></i>Donator-Ion (+)</span>
-        <span><i class="loch"></i>Loch</span>
-        <span><i class="elek"></i>Elektron</span>
-        <span><i class="loch neu"></i><i class="elek neu"></i>erzeugtes Paar</span>
-        <span><i class="pfeil"></i>Feld <i class="kursiv">E</i></span>
+        <span><i class="loch"></i>Loch (+)</span>
+        <span><i class="elek"></i>Elektron (−)</span>
+        <span><i class="loch neu"></i><i class="elek neu"></i>vom Teilchen erzeugt</span>
+        <span><i class="pfeil"></i>Feld</span>
       </div>
     </section>
 
-    <div class="messung">
-      <section class="karte">
-        <div class="titel blau">Oszilloskop · Spannungsimpuls am Vorverstärker</div>
-        <canvas id="oszi" width="560" height="240"></canvas>
-        <p id="pulsinfo" class="info">Noch kein Teilchen. Schieße ein α- oder β⁻-Teilchen auf den Detektor.</p>
-      </section>
-      <section class="karte">
-        <div class="titel lila">Pulshöhenspektrum
-          <button id="btnReset" class="mini" title="Spektrum löschen">Löschen</button>
-        </div>
-        <canvas id="spektrum" width="560" height="240"></canvas>
-        <p id="zaehler" class="info">Zähler: 0 Impulse</p>
-      </section>
-    </div>
+    <section class="karte messung">
+      <div class="reiter-messung">
+        <button class="aktiv" data-zeige="oszi">Signal</button>
+        <button data-zeige="spektrum">Spektrum</button>
+        <button id="btnReset" class="mini" title="Spektrum löschen">Löschen</button>
+      </div>
+      <canvas id="oszi" width="560" height="240"></canvas>
+      <canvas id="spektrum" width="560" height="240" hidden></canvas>
+      <p id="pulsinfo" class="info">Schieße ein α- oder β⁻-Teilchen auf den Detektor.</p>
+      <p id="zaehler" class="info klein">Zähler: 0 Impulse</p>
+    </section>
   </main>
 </div>
 
@@ -253,7 +238,7 @@
   </div>
 </dialog>
 
-<script src="js/simulation.js"></script>
+<script src="js/simulation.js?v=4"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
   onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]})"></script>
